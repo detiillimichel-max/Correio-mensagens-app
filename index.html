@@ -201,6 +201,25 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
 #tela-feed,#tela-apps{padding-bottom:calc(var(--nav) + 16px)}
 #tela-galeria,#tela-jogos,#tela-perfil{padding-bottom:var(--nav)}
 #toasts{bottom:calc(var(--nav) + 80px)}
+
+/* ===================== FEED NO FORMATO REDE SOCIAL ===================== */
+#tela-feed{padding-left:0;padding-right:0;padding-top:var(--topo)}
+#feed-chips{position:static;gap:8px;padding:12px;border-bottom:8px solid rgba(127,127,127,.14)}
+#feed-chips .chip{width:92px;height:132px;border-radius:14px;padding:8px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;background:linear-gradient(160deg,#0f3b47,#0b0f17);color:#fff;overflow:hidden;line-height:1.2}
+#feed-chips .chip::before{content:attr(data-ini);width:36px;height:36px;border-radius:50%;background:#00e5ff;color:#000;display:flex;align-items:center;justify-content:center;font:700 1rem 'Orbitron',sans-serif;border:3px solid #0b0f17}
+#feed-chips .chip.ativo{border:2px solid #00e5ff}
+.fcard{border-radius:0;border-width:0 0 8px;border-color:rgba(127,127,127,.14);margin:0;background:var(--surface)}
+.fhead{justify-content:flex-start;gap:10px;font:600 .9rem 'DM Sans',sans-serif;letter-spacing:0}
+.fav{width:40px;height:40px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#00a8bf,#00e5ff);color:#000;display:flex;align-items:center;justify-content:center;font:700 1rem 'Orbitron',sans-serif}
+.fnome{flex:1;min-width:0}.fnome small{display:block;color:var(--muted);font-weight:400;font-size:.72rem}
+.fbarra{display:flex;border-top:1px solid var(--border)}
+.fbarra button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 2px;background:none;border:0;color:var(--muted);font:600 .8rem 'DM Sans',sans-serif}
+.fbarra button.ativo{color:#00e5ff}.fbarra button.ativo svg{fill:currentColor}
+.fbarra svg{width:19px;height:19px}
+.fcoment{display:none;padding:0 12px 12px}.fcoment.aberto{display:block}
+.fcoment p{background:var(--glass);border-radius:16px;padding:9px 13px;margin-bottom:6px;font-size:.84rem;overflow-wrap:anywhere}
+.fcoment input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:20px;padding:10px 14px;font-size:.84rem;outline:0}
+.fcoment small{display:block;margin-top:6px;color:var(--muted);font-size:.68rem}
 </style>
 </head>
 <body>
@@ -374,7 +393,7 @@ function abrirJogo(j){ document.getElementById("jogo-titulo").textContent=j.nome
 function fecharJogo(){ document.getElementById("jogo-iframe").src=""; document.getElementById("jogo-viewer").classList.remove("aberto"); }
 // ===================== FEED INFINITO (feed.json, sem banco) =====================
 let feedTodos=null, feedFiltro=[], feedPos=0, feedObs=null;
-function chips(id,nomes,aoEscolher){ const box=document.getElementById(id); box.innerHTML=""; nomes.forEach((n,i)=>{ const b=document.createElement("button"); b.className="chip"+(i===0?" ativo":""); b.textContent=n; b.onclick=()=>{ box.querySelectorAll(".chip").forEach(x=>x.classList.remove("ativo")); b.classList.add("ativo"); aoEscolher(n); }; box.appendChild(b); }); }
+function chips(id,nomes,aoEscolher){ const box=document.getElementById(id); box.innerHTML=""; nomes.forEach((n,i)=>{ const b=document.createElement("button"); b.className="chip"+(i===0?" ativo":""); b.textContent=n; b.dataset.ini=n.charAt(0).toUpperCase(); b.onclick=()=>{ box.querySelectorAll(".chip").forEach(x=>x.classList.remove("ativo")); b.classList.add("ativo"); aoEscolher(n); }; box.appendChild(b); }); }
 function embaralhar(a){ const c=a.slice(); for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]];} return c; }
 async function iniciarFeed(){
   if(feedTodos) return;
@@ -389,16 +408,17 @@ async function iniciarFeed(){
 function filtrarFeed(nome){ feedFiltro=embaralhar(nome==="Tudo"?feedTodos:feedTodos.filter(v=>v.c===nome)); feedPos=0; document.getElementById("feed-lista").innerHTML=""; document.getElementById("tela-feed").scrollTop=0; const fim=document.getElementById("feed-fim"); feedObs.unobserve(fim); maisVideos(); feedObs.observe(fim); }
 function maisVideos(){
   const lista=document.getElementById("feed-lista");
-  feedFiltro.slice(feedPos,feedPos+6).forEach(v=>lista.appendChild(cartaoVideo(v))); feedPos+=6;
+  feedFiltro.slice(feedPos,feedPos+6).forEach(v=>lista.appendChild(cartaoVideo(v))); feedPos+=6; desenharIcones();
   document.getElementById("feed-fim").textContent=feedPos<feedFiltro.length?"carregando...":"fim desta coleção ✨";
 }
 function cartaoVideo(v){
   const card=document.createElement("article"); card.className="fcard";
   const head=document.createElement("div"); head.className="fhead";
-  const t=document.createElement("span"); t.textContent=v.c.toUpperCase();
-  const a=document.createElement("a"); a.href=v.u; a.target="_blank"; a.rel="noopener"; a.textContent="Abrir no Facebook ↗"; head.append(t,a);
+  const av=document.createElement("div"); av.className="fav"; av.textContent=v.c.charAt(0).toUpperCase();
+  const t=document.createElement("div"); t.className="fnome"; t.textContent=v.c; const sub=document.createElement("small"); sub.textContent="Salvo na sua coleção"; t.appendChild(sub);
+  const a=document.createElement("a"); a.href=v.u; a.target="_blank"; a.rel="noopener"; a.textContent="Abrir ↗"; head.append(av,t,a);
   const box=document.createElement("div"); box.className="fbox"+(v.r?"":" larga");
-  box.dataset.video=v.u; botaoPlay(box,v.u); card.append(head,box); videoObs.observe(box); return card;
+  box.dataset.video=v.u; botaoPlay(box,v.u); card.append(head,box,...acoesPost(v.u)); videoObs.observe(box); return card;
 }
 function botaoPlay(box,url){
   box.innerHTML=""; const b=document.createElement("button"); b.className="fplay"; b.setAttribute("aria-label","Assistir"); b.innerHTML='<i class="fa-solid fa-play"></i>';
@@ -408,6 +428,24 @@ function botaoPlay(box,url){
 function tocarVideo(box,url){ if(box.dataset.url) return; pararVideos(); const f=document.createElement("iframe"); f.src="https://www.facebook.com/plugins/video.php?show_text=false&autoplay=true&href="+encodeURIComponent(url); f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen=true; box.dataset.url=url; box.innerHTML=""; box.appendChild(f); }
 const videoObs=new IntersectionObserver(es=>es.forEach(e=>{ const box=e.target; if(e.intersectionRatio>=.6) tocarVideo(box,box.dataset.video); else if(e.intersectionRatio<.2 && box.dataset.url){ botaoPlay(box,box.dataset.url); delete box.dataset.url; } }),{threshold:[0,.2,.6]});
 function pararVideos(){ document.querySelectorAll(".fbox[data-url]").forEach(box=>{ botaoPlay(box,box.dataset.url); delete box.dataset.url; }); }
+// ===================== CURTIR, COMENTAR E COMPARTILHAR (salvo só no aparelho) =====================
+function lerLocal(k){ try{ return JSON.parse(localStorage.getItem(k))||{}; }catch(e){ return {}; } }
+function gravarLocal(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function acoesPost(url){
+  const barra=document.createElement("div"); barra.className="fbarra";
+  const area=document.createElement("div"); area.className="fcoment";
+  const novo=(icone,texto)=>{ const b=document.createElement("button"); b.innerHTML=`<i data-lucide="${icone}"></i><span>${texto}</span>`; barra.appendChild(b); return b; };
+  const curtir=novo("thumbs-up","Curtir"), comentar=novo("message-circle","Comentar"), enviar=novo("share-2","Compartilhar");
+  if(lerLocal("oio_curtidas")[url]) curtir.classList.add("ativo");
+  curtir.onclick=()=>{ const c=lerLocal("oio_curtidas"); if(c[url]) delete c[url]; else { c[url]=1; sCur(); } gravarLocal("oio_curtidas",c); curtir.classList.toggle("ativo",!!c[url]); vib(25); };
+  const lista=document.createElement("div"), campo=document.createElement("input"), aviso=document.createElement("small");
+  campo.placeholder="Escreva um comentário..."; campo.maxLength=300; aviso.textContent="Comentários ficam salvos só neste aparelho."; area.append(lista,campo,aviso);
+  const mostrar=()=>{ lista.innerHTML=""; (lerLocal("oio_comentarios")[url]||[]).forEach(x=>{ const p=document.createElement("p"); p.textContent=x; lista.appendChild(p); }); };
+  comentar.onclick=()=>{ area.classList.toggle("aberto"); mostrar(); };
+  campo.onkeydown=e=>{ if(e.key!=="Enter"||!campo.value.trim()) return; const c=lerLocal("oio_comentarios"); (c[url]=c[url]||[]).push(campo.value.trim()); gravarLocal("oio_comentarios",c); campo.value=""; mostrar(); };
+  enviar.onclick=async()=>{ try{ if(navigator.share) await navigator.share({url}); else { await navigator.clipboard.writeText(url); toast("Link copiado ✅"); } }catch(e){} };
+  return [barra,area];
+}
 // ===================== VITRINE DE APPS (apps.json) =====================
 let appsTodos=null;
 async function iniciarApps(){
