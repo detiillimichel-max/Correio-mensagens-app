@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=DM+Sans:wght@400;600&family=Rajdhani:wght@400;600;700&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root {
@@ -167,6 +167,26 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
 .foto-prev{width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);display:none;margin:0 auto 14px}
 .online-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;position:absolute;bottom:2px;right:2px;border:1.5px solid var(--bg);display:none}
 .membro.online-status .online-dot{display:block}
+
+/* ===================== FEED E APPS — ESTILO ===================== */
+.topo-actions{gap:4px}
+@media(max-width:430px){.logo-tag{display:none}.logo{font-size:1.15rem;letter-spacing:2px}}
+#tela-feed,#tela-apps{background:#080b11;overflow-y:auto;padding:calc(var(--topo) + 8px) 12px 24px;display:none}
+#tela-feed.ativa,#tela-apps.ativa{display:block}
+[data-theme="light"] #tela-feed,[data-theme="light"] #tela-apps{background:var(--bg)}
+.chips{position:sticky;top:-8px;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:10px 0;background:inherit;scrollbar-width:none;background:var(--bg)}
+.chip{flex-shrink:0;border:1px solid var(--border);background:var(--glass);color:var(--text);padding:8px 14px;border-radius:20px;font:600 .75rem 'DM Sans',sans-serif}
+.chip.ativo{background:#00e5ff;border-color:#00e5ff;color:#000}
+.fcard{background:var(--glass);border:1px solid var(--border);border-radius:18px;margin-bottom:14px;overflow:hidden}
+.fhead{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font:700 .72rem 'Orbitron',sans-serif;letter-spacing:1px}
+.fhead a{color:#00e5ff;font:600 .72rem 'DM Sans',sans-serif;text-decoration:none}
+.fbox{aspect-ratio:9/14;max-height:68vh;width:100%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(0,229,255,.18),#05070c 70%)}
+.fbox.larga{aspect-ratio:16/10}
+.fbox iframe{width:100%;height:100%;border:0}
+.fplay{width:72px;height:72px;border-radius:50%;border:1px solid #00e5ff;background:rgba(0,229,255,.12);color:#00e5ff;font-size:1.5rem}
+.apps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.app-item{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;background:var(--glass);border:1px solid var(--border);border-radius:16px;color:var(--text);text-decoration:none;text-align:center;font:600 .68rem 'DM Sans',sans-serif;overflow-wrap:anywhere}
+.app-ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#00a8bf,#00e5ff);color:#000;font:700 1.1rem 'Orbitron',sans-serif}
 </style>
 </head>
 <body>
@@ -177,7 +197,8 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
   <div class="logo">OIO ONE<span class="logo-tag">FAMÍLIA</span></div>
   <div class="topo-actions">
     <i class="fa-solid fa-sun topo-btn" id="btn-theme" onclick="toggleTheme()"></i>
-    <i class="fa-solid fa-gamepad topo-btn" onclick="abrirTela('jogos')"></i>
+    <i class="fa-solid fa-clapperboard topo-btn" id="btn-feed" onclick="abrirTela('feed')"></i>
+    <i class="fa-solid fa-table-cells-large topo-btn" id="btn-apps" onclick="abrirTela('apps')"></i>
     <i class="fa-solid fa-user topo-btn" onclick="abrirTela('perfil')"></i>
     <i class="fa-solid fa-images topo-btn" id="btn-galeria" onclick="abrirTela('galeria')"></i>
     <i class="fa-solid fa-comment-dots topo-btn ativo" id="btn-chat" onclick="abrirTela('chat')"></i>
@@ -190,6 +211,9 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
   <div class="upload-progress-wrap" id="uploadWrap"><div class="upload-label" id="uploadLabel">ENVIANDO...</div><div class="upload-bar-bg"><div class="upload-bar-fill" id="uploadFill"></div></div></div>
   <div id="grid-midia"></div>
 </section>
+<!-- ===================== FEED E APPS — TELAS ===================== -->
+<section class="tela" id="tela-feed"><div class="chips" id="feed-chips"></div><div id="feed-lista"></div><div id="feed-fim" style="height:60px;text-align:center;color:var(--muted)">carregando...</div></section>
+<section class="tela" id="tela-apps"><div class="chips" id="apps-chips"></div><div class="apps-grid" id="apps-grid"></div></section>
 <section class="tela" id="tela-jogos"><div class="sec-header">JOGOS</div><div class="jogos-grid" id="jogos-grid"></div></section>
 <section class="tela" id="tela-perfil">
   <div class="perfil-hero">
@@ -262,8 +286,8 @@ function salvarNome(){ const n=document.getElementById("inputNome").value.trim()
 function sairSessao(){localStorage.removeItem("oio_nome");localStorage.removeItem("oio_foto");location.reload();}
 function closeModal(id){document.getElementById(id).classList.remove("aberto");}
 function bgClose(e,id){if(e.target===document.getElementById(id))closeModal(id);}
-const navBtns={"chat":"btn-chat","galeria":"btn-galeria"};
-function abrirTela(id){ document.querySelectorAll(".tela").forEach(t=>t.classList.remove("ativa")); document.getElementById("tela-"+id).classList.add("ativa"); document.getElementById("controles").style.display=id==="chat"?"flex":"none"; Object.entries(navBtns).forEach(([k,v])=>{const b=document.getElementById(v);if(b)b.classList.toggle("ativo",k===id);}); if(id==="perfil")atualizarPerfil(); vib(25); }
+const navBtns={"chat":"btn-chat","galeria":"btn-galeria","feed":"btn-feed","apps":"btn-apps"};
+function abrirTela(id){ document.querySelectorAll(".tela").forEach(t=>t.classList.remove("ativa")); document.getElementById("tela-"+id).classList.add("ativa"); document.getElementById("controles").style.display=id==="chat"?"flex":"none"; Object.entries(navBtns).forEach(([k,v])=>{const b=document.getElementById(v);if(b)b.classList.toggle("ativo",k===id);}); if(id==="perfil")atualizarPerfil(); const cheia=id==="feed"||id==="apps"; document.getElementById("familia-bar").style.display=cheia?"none":"flex"; if(id==="feed")iniciarFeed(); else pararVideos(); if(id==="apps")iniciarApps(); vib(25); }
 async function atualizarPresenca(){ try{ await sb.from("typing_status").upsert({user_id:meuNome,chat_key:"online",updated_at:new Date().toISOString()},{onConflict:"user_id,chat_key"}); }catch(e){ console.log("presenca erro", e.message); } }
 setInterval(atualizarPresenca,30000); atualizarPresenca();
 
@@ -332,6 +356,49 @@ const JOGOS=[ {nome:"Hub de Jogos",  emoji:"🎮", url:"https://detiillimichel-m
 function renderJogos(){ const g=document.getElementById("jogos-grid"); JOGOS.forEach(j=>{ const c=document.createElement("div"); c.className="jogo-card"; c.innerHTML=`<div class="jogo-thumb">${j.emoji}</div><div class="jogo-info"><div class="jogo-nome">${j.nome}</div><div class="jogo-tag">${j.tag}</div></div>`; c.onclick=()=>abrirJogo(j); g.appendChild(c); }); }
 function abrirJogo(j){ document.getElementById("jogo-titulo").textContent=j.nome.toUpperCase(); document.getElementById("jogo-iframe").src=j.url; document.getElementById("jogo-viewer").classList.add("aberto"); vib(30); }
 function fecharJogo(){ document.getElementById("jogo-iframe").src=""; document.getElementById("jogo-viewer").classList.remove("aberto"); }
+// ===================== FEED INFINITO (feed.json, sem banco) =====================
+let feedTodos=null, feedFiltro=[], feedPos=0, feedObs=null;
+function chips(id,nomes,aoEscolher){ const box=document.getElementById(id); box.innerHTML=""; nomes.forEach((n,i)=>{ const b=document.createElement("button"); b.className="chip"+(i===0?" ativo":""); b.textContent=n; b.onclick=()=>{ box.querySelectorAll(".chip").forEach(x=>x.classList.remove("ativo")); b.classList.add("ativo"); aoEscolher(n); }; box.appendChild(b); }); }
+function embaralhar(a){ const c=a.slice(); for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]];} return c; }
+async function iniciarFeed(){
+  if(feedTodos) return;
+  const fim=document.getElementById("feed-fim");
+  try{ const r=await fetch("feed.json"); if(!r.ok)throw new Error(r.status); feedTodos=await r.json(); }
+  catch(e){ fim.textContent="Não foi possível carregar o feed. Toque no botão do feed para tentar de novo."; return; }
+  const n={}; feedTodos.forEach(v=>n[v.c]=(n[v.c]||0)+1);
+  chips("feed-chips",["Tudo",...Object.keys(n).sort((a,b)=>n[b]-n[a])],filtrarFeed);
+  feedObs=new IntersectionObserver(es=>{ if(es[0].isIntersecting) maisVideos(); },{root:document.getElementById("tela-feed"),rootMargin:"600px"});
+  filtrarFeed("Tudo");
+}
+function filtrarFeed(nome){ feedFiltro=embaralhar(nome==="Tudo"?feedTodos:feedTodos.filter(v=>v.c===nome)); feedPos=0; document.getElementById("feed-lista").innerHTML=""; document.getElementById("tela-feed").scrollTop=0; const fim=document.getElementById("feed-fim"); feedObs.unobserve(fim); maisVideos(); feedObs.observe(fim); }
+function maisVideos(){
+  const lista=document.getElementById("feed-lista");
+  feedFiltro.slice(feedPos,feedPos+6).forEach(v=>lista.appendChild(cartaoVideo(v))); feedPos+=6;
+  document.getElementById("feed-fim").textContent=feedPos<feedFiltro.length?"carregando...":"fim desta coleção ✨";
+}
+function cartaoVideo(v){
+  const card=document.createElement("article"); card.className="fcard";
+  const head=document.createElement("div"); head.className="fhead";
+  const t=document.createElement("span"); t.textContent=v.c.toUpperCase();
+  const a=document.createElement("a"); a.href=v.u; a.target="_blank"; a.rel="noopener"; a.textContent="Abrir no Facebook ↗"; head.append(t,a);
+  const box=document.createElement("div"); box.className="fbox"+(v.r?"":" larga");
+  botaoPlay(box,v.u); card.append(head,box); return card;
+}
+function botaoPlay(box,url){
+  box.innerHTML=""; const b=document.createElement("button"); b.className="fplay"; b.setAttribute("aria-label","Assistir"); b.innerHTML='<i class="fa-solid fa-play"></i>';
+  b.onclick=()=>{ pararVideos(); const f=document.createElement("iframe"); f.src="https://www.facebook.com/plugins/video.php?show_text=false&autoplay=true&href="+encodeURIComponent(url); f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen=true; box.dataset.url=url; box.innerHTML=""; box.appendChild(f); };
+  box.appendChild(b);
+}
+function pararVideos(){ document.querySelectorAll(".fbox[data-url]").forEach(box=>{ botaoPlay(box,box.dataset.url); delete box.dataset.url; }); }
+// ===================== VITRINE DE APPS (apps.json) =====================
+let appsTodos=null;
+async function iniciarApps(){
+  if(appsTodos) return;
+  try{ appsTodos=await (await fetch("apps.json")).json(); }catch(e){ toast("Não foi possível carregar os apps"); return; }
+  chips("apps-chips",["Tudo",...new Set(appsTodos.map(a=>a.c))],mostrarApps); mostrarApps("Tudo");
+}
+function mostrarApps(cat){ const g=document.getElementById("apps-grid"); g.innerHTML=""; appsTodos.filter(a=>cat==="Tudo"||a.c===cat).forEach(a=>{ const el=document.createElement("a"); el.className="app-item"; el.href=a.u; el.target="_blank"; el.rel="noopener"; const ic=document.createElement("div"); ic.className="app-ic"; ic.textContent=(a.n.match(/[A-Za-zÀ-ú0-9]/)||["•"])[0]; const n=document.createElement("span"); n.textContent=a.n; el.append(ic,n); g.appendChild(el); }); }
+
 renderMembros(); renderJogos(); carregarMensagens(); carregarGaleria();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js")})}</script>
