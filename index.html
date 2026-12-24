@@ -14,6 +14,7 @@
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=DM+Sans:wght@400;600&family=Rajdhani:wght@400;600;700&family=Nunito:wght@300;400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <style>
 :root {
   --accent:#00e5ff;--accent2:#00a8bf;--warm:#ff6b35;--love:#ff2d55;
@@ -40,7 +41,7 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
 .logo-tag{font-size:.55rem;letter-spacing:2px;color:var(--accent);background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.3);padding:2px 6px;border-radius:6px;-webkit-text-fill-color:var(--accent);margin-left:8px;vertical-align:middle}
 .topo-actions{display:flex;gap:12px;align-items:center}
 .topo-btn{font-size:1.15rem;color:var(--muted);cursor:pointer;transition:var(--trans);padding:6px;border-radius:8px}
-.topo-btn:hover,.topo-btn.ativo{color:var(--accent)}
+.topo-btn.ativo{color:var(--accent)}
 #familia-bar{position:fixed;top:var(--topo);left:0;right:0;height:var(--bar);background:rgba(6,6,8,.78);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;padding:0 18px;overflow-x:auto;scrollbar-width:none;z-index:850}
 [data-theme="light"] #familia-bar{background:rgba(240,242,245,.9)}
 #familia-bar::-webkit-scrollbar{display:none}
@@ -187,6 +188,19 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
 .apps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .app-item{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;background:var(--glass);border:1px solid var(--border);border-radius:16px;color:var(--text);text-decoration:none;text-align:center;font:600 .68rem 'DM Sans',sans-serif;overflow-wrap:anywhere}
 .app-ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#00a8bf,#00e5ff);color:#000;font:700 1.1rem 'Orbitron',sans-serif}
+
+/* ===================== BARRA DE BAIXO ===================== */
+:root{--nav:calc(62px + env(safe-area-inset-bottom,0px))}
+#barra-nav{position:fixed;left:0;right:0;bottom:0;height:var(--nav);padding:0 4px env(safe-area-inset-bottom,0px);display:flex;align-items:center;justify-content:space-around;background:rgba(8,11,17,.96);border-top:1px solid var(--border);z-index:950}
+[data-theme="light"] #barra-nav{background:rgba(240,242,245,.97)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;font:600 .62rem 'DM Sans',sans-serif}
+.nav-btn svg{width:23px;height:23px}
+#controles{bottom:var(--nav);padding-bottom:10px}
+#msgInput{min-width:0}
+.tela{padding-bottom:calc(var(--nav) + 72px)}
+#tela-feed,#tela-apps{padding-bottom:calc(var(--nav) + 16px)}
+#tela-galeria,#tela-jogos,#tela-perfil{padding-bottom:var(--nav)}
+#toasts{bottom:calc(var(--nav) + 80px)}
 </style>
 </head>
 <body>
@@ -195,14 +209,6 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
 <div id="toasts"></div>
 <header id="topo">
   <div class="logo">OIO ONE<span class="logo-tag">FAMÍLIA</span></div>
-  <div class="topo-actions">
-    <i class="fa-solid fa-sun topo-btn" id="btn-theme" onclick="toggleTheme()"></i>
-    <i class="fa-solid fa-clapperboard topo-btn" id="btn-feed" onclick="abrirTela('feed')"></i>
-    <i class="fa-solid fa-table-cells-large topo-btn" id="btn-apps" onclick="abrirTela('apps')"></i>
-    <i class="fa-solid fa-user topo-btn" onclick="abrirTela('perfil')"></i>
-    <i class="fa-solid fa-images topo-btn" id="btn-galeria" onclick="abrirTela('galeria')"></i>
-    <i class="fa-solid fa-comment-dots topo-btn ativo" id="btn-chat" onclick="abrirTela('chat')"></i>
-  </div>
 </header>
 <div id="familia-bar"></div>
 <section class="tela ativa" id="tela-chat"><div id="mensagens"></div></section>
@@ -231,6 +237,15 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
 </section>
 <div id="viewer-full"><div class="viewer-close" onclick="fecharViewer()"><i class="fa-solid fa-xmark"></i></div><img id="viewer-img" src="" style="display:none"><video id="viewer-vid" controls playsinline style="display:none"></video><div class="viewer-bar"><span class="viewer-autor-txt" id="viewer-autor"></span><div class="viewer-like-btn" id="viewer-like-btn" onclick="curtirViewer()"><i class="fa-solid fa-heart"></i><span id="viewer-likes">0</span></div></div></div>
 <div class="jogo-viewer" id="jogo-viewer"><div class="jogo-top"><span class="jogo-titulo" id="jogo-titulo">JOGO</span><div class="jogo-close" onclick="fecharJogo()"><i class="fa-solid fa-xmark"></i></div></div><iframe id="jogo-iframe" src="" allowfullscreen></iframe></div>
+<!-- ===================== BARRA DE BAIXO (Lucide) ===================== -->
+<nav id="barra-nav">
+  <button class="nav-btn topo-btn ativo" id="btn-chat" onclick="abrirTela('chat')"><i data-lucide="message-circle"></i><span>Chat</span></button>
+  <button class="nav-btn topo-btn" id="btn-feed" onclick="abrirTela('feed')"><i data-lucide="clapperboard"></i><span>Feed</span></button>
+  <button class="nav-btn topo-btn" id="btn-apps" onclick="abrirTela('apps')"><i data-lucide="layout-grid"></i><span>Apps</span></button>
+  <button class="nav-btn topo-btn" id="btn-galeria" onclick="abrirTela('galeria')"><i data-lucide="images"></i><span>Galeria</span></button>
+  <button class="nav-btn topo-btn" id="btn-perfil" onclick="abrirTela('perfil')"><i data-lucide="user"></i><span>Perfil</span></button>
+  <button class="nav-btn topo-btn" id="btn-theme" onclick="toggleTheme()"><i data-lucide="sun"></i><span>Tema</span></button>
+</nav>
 <div id="controles"><div class="ctrl-btn" onclick="document.getElementById('inputMidiaChat').click()"><i class="fa-solid fa-camera"></i></div><div class="ctrl-btn" id="btnMic" onclick="toggleGravacao()"><i class="fa-solid fa-microphone"></i></div><input type="text" id="msgInput" placeholder="Mensagem para a família..." autocomplete="off"><button class="ctrl-send" onclick="enviar()"><i class="fa-solid fa-paper-plane"></i></button></div>
 <input type="file" id="inputMidiaChat" accept="image/*,video/*" style="display:none">
 <input type="file" id="inputMidiaGaleria" accept="image/*,video/*" style="display:none">
@@ -250,9 +265,10 @@ async function upload(file, bucket, pasta="") {
   return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 let tema = localStorage.getItem("oio_tema") || "dark";
+function desenharIcones(){ if(window.lucide) lucide.createIcons(); }
 function aplicarTema(t) {
   document.documentElement.setAttribute("data-theme", t);
-  document.getElementById("btn-theme").className = t==="dark" ? "fa-solid fa-sun topo-btn" : "fa-solid fa-moon topo-btn";
+  document.getElementById("btn-theme").innerHTML = `<i data-lucide="${t==="dark"?"sun":"moon"}"></i><span>Tema</span>`; desenharIcones();
 }
 function toggleTheme() { tema = tema==="dark" ? "light" : "dark"; localStorage.setItem("oio_tema", tema); aplicarTema(tema); }
 aplicarTema(tema);
@@ -286,7 +302,7 @@ function salvarNome(){ const n=document.getElementById("inputNome").value.trim()
 function sairSessao(){localStorage.removeItem("oio_nome");localStorage.removeItem("oio_foto");location.reload();}
 function closeModal(id){document.getElementById(id).classList.remove("aberto");}
 function bgClose(e,id){if(e.target===document.getElementById(id))closeModal(id);}
-const navBtns={"chat":"btn-chat","galeria":"btn-galeria","feed":"btn-feed","apps":"btn-apps"};
+const navBtns={"perfil":"btn-perfil","chat":"btn-chat","galeria":"btn-galeria","feed":"btn-feed","apps":"btn-apps"};
 function abrirTela(id){ document.querySelectorAll(".tela").forEach(t=>t.classList.remove("ativa")); document.getElementById("tela-"+id).classList.add("ativa"); document.getElementById("controles").style.display=id==="chat"?"flex":"none"; Object.entries(navBtns).forEach(([k,v])=>{const b=document.getElementById(v);if(b)b.classList.toggle("ativo",k===id);}); if(id==="perfil")atualizarPerfil(); const cheia=id==="feed"||id==="apps"; document.getElementById("familia-bar").style.display=cheia?"none":"flex"; if(id==="feed")iniciarFeed(); else pararVideos(); if(id==="apps")iniciarApps(); vib(25); }
 async function atualizarPresenca(){ try{ await sb.from("typing_status").upsert({user_id:meuNome,chat_key:"online",updated_at:new Date().toISOString()},{onConflict:"user_id,chat_key"}); }catch(e){ console.log("presenca erro", e.message); } }
 setInterval(atualizarPresenca,30000); atualizarPresenca();
@@ -382,13 +398,15 @@ function cartaoVideo(v){
   const t=document.createElement("span"); t.textContent=v.c.toUpperCase();
   const a=document.createElement("a"); a.href=v.u; a.target="_blank"; a.rel="noopener"; a.textContent="Abrir no Facebook ↗"; head.append(t,a);
   const box=document.createElement("div"); box.className="fbox"+(v.r?"":" larga");
-  botaoPlay(box,v.u); card.append(head,box); return card;
+  box.dataset.video=v.u; botaoPlay(box,v.u); card.append(head,box); videoObs.observe(box); return card;
 }
 function botaoPlay(box,url){
   box.innerHTML=""; const b=document.createElement("button"); b.className="fplay"; b.setAttribute("aria-label","Assistir"); b.innerHTML='<i class="fa-solid fa-play"></i>';
-  b.onclick=()=>{ pararVideos(); const f=document.createElement("iframe"); f.src="https://www.facebook.com/plugins/video.php?show_text=false&autoplay=true&href="+encodeURIComponent(url); f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen=true; box.dataset.url=url; box.innerHTML=""; box.appendChild(f); };
+  b.onclick=()=>tocarVideo(box,url);
   box.appendChild(b);
 }
+function tocarVideo(box,url){ if(box.dataset.url) return; pararVideos(); const f=document.createElement("iframe"); f.src="https://www.facebook.com/plugins/video.php?show_text=false&autoplay=true&href="+encodeURIComponent(url); f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen=true; box.dataset.url=url; box.innerHTML=""; box.appendChild(f); }
+const videoObs=new IntersectionObserver(es=>es.forEach(e=>{ const box=e.target; if(e.intersectionRatio>=.6) tocarVideo(box,box.dataset.video); else if(e.intersectionRatio<.2 && box.dataset.url){ botaoPlay(box,box.dataset.url); delete box.dataset.url; } }),{threshold:[0,.2,.6]});
 function pararVideos(){ document.querySelectorAll(".fbox[data-url]").forEach(box=>{ botaoPlay(box,box.dataset.url); delete box.dataset.url; }); }
 // ===================== VITRINE DE APPS (apps.json) =====================
 let appsTodos=null;
