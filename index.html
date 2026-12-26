@@ -505,7 +505,20 @@ function telaNovaSenha(){
 }
 async function entrar(e){ e.preventDefault();
   if(recuperando){ aviso("Salvando..."); const {error}=await sb.auth.updateUser({password:campo("lg-senha")}); if(error) return aviso("Não deu certo: "+error.message); recuperando=false; history.replaceState(null,"",location.pathname); return location.reload(); }
-  aviso("Entrando..."); const {error}=await sb.auth.signInWithPassword({email:campo("lg-email"),password:campo("lg-senha")}); if(error) return aviso(/confirm/i.test(error.message)?"Confirme o e-mail que você recebeu.":"E-mail ou senha incorretos."); iniciarSessao(); }
+  const email=campo("lg-email").trim(), senha=campo("lg-senha");
+  if(!email||!senha)return aviso("Digite o e-mail e a senha.");
+  aviso("Entrando...");
+  try{
+    const {error}=await sb.auth.signInWithPassword({email,password:senha});
+    if(error){
+      if(error.code==="email_not_confirmed")return aviso("Conta ainda não confirmada. O cadastro sem e-mail não está ativo neste app.");
+      if(error.code==="invalid_credentials")return aviso("E-mail ou senha não reconhecidos. Se ainda não criou a conta, toque em Criar conta.");
+      if(error.status===429)return aviso("Muitas tentativas. Aguarde e tente novamente.");
+      return aviso("Não foi possível entrar. Tente novamente em instantes.");
+    }
+    await iniciarSessao();
+  }catch{return aviso("Não foi possível conectar. Verifique sua internet e tente novamente.");}
+}
 let fotoCadastro=null;
 document.getElementById("lg-foto").addEventListener("change",async e=>{
   fotoCadastro=null; const p=document.getElementById("lg-foto-preview"); p.style.opacity=".65";
