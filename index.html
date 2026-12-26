@@ -165,6 +165,14 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
 .modal-input:focus{border-color:var(--accent)}
 .modal-ok{width:100%;padding:15px;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#000;border:none;border-radius:14px;font-family:var(--ff-head);font-size:.95rem;font-weight:700;letter-spacing:1px;cursor:pointer;margin-bottom:10px}
 .modal-cancel{width:100%;padding:12px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:14px;font-family:var(--ff-head);font-size:.88rem;cursor:pointer}
+/* Cadastro: foto integrada ao estilo escuro do Correio */
+#lg-foto-wrap{display:flex;align-items:center;gap:12px;margin:0 0 14px;color:var(--text);cursor:pointer}
+#lg-foto-wrap input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+#lg-foto-preview{display:block;width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:50%;border:1px solid var(--accent);background:var(--surface2)}
+#lg-foto-wrap .foto-cadastro-texto{display:flex;flex-direction:column;gap:4px}
+#lg-foto-wrap .foto-cadastro-texto strong{font-size:.88rem;font-weight:600}
+#lg-foto-wrap .foto-cadastro-texto small{color:var(--muted);font-size:.72rem}
+#lg-foto-wrap:focus-within .foto-cadastro-texto{outline:1px solid var(--accent);outline-offset:4px;border-radius:4px}
 .foto-prev{width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);display:none;margin:0 auto 14px}
 .online-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;position:absolute;bottom:2px;right:2px;border:1.5px solid var(--bg);display:none}
 .membro.online-status .online-dot{display:block}
@@ -275,7 +283,7 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
   <form style="width:100%;max-width:340px;display:flex;flex-direction:column" onsubmit="entrar(event)">
     <div class="modal-title">CORREIO</div>
     <input class="modal-input" id="lg-nome" placeholder="Seu nome (só no cadastro)" maxlength="40" autocomplete="name">
-    <label style="text-align:center;margin:10px 0;color:var(--muted)">Foto de perfil (opcional)<input id="lg-foto" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;width:100%;margin-top:6px"><img id="lg-foto-preview" alt="Prévia da foto" style="display:none;width:80px;height:80px;object-fit:cover;border-radius:50%;margin:8px auto"></label>
+    <label id="lg-foto-wrap"><input id="lg-foto" type="file" accept="image/jpeg,image/png,image/webp"><img id="lg-foto-preview" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='29' fill='%23151b24'/%3E%3Ccircle cx='30' cy='22' r='9' fill='%23667184'/%3E%3Cpath d='M12 49Q13 33 30 33Q47 33 48 49' fill='%23667184'/%3E%3C/svg%3E"><span class="foto-cadastro-texto"><strong>Foto de perfil (opcional)</strong><small>Toque para escolher ou trocar</small></span></label>
     <input class="modal-input" id="lg-email" type="email" placeholder="E-mail" autocomplete="email" required>
     <div style="position:relative"><input class="modal-input" id="lg-senha" type="password" placeholder="Senha (mínimo 6)" minlength="6" autocomplete="current-password" required><button type="button" aria-label="Mostrar senha" onclick="const c=document.getElementById('lg-senha');c.type=c.type==='password'?'text':'password';this.textContent=c.type==='password'?'👁':'🙈'" style="position:absolute;right:6px;top:0;height:46px;width:46px;background:none;border:0;font-size:1.2rem">👁</button></div>
     <button class="modal-ok">ENTRAR</button>
@@ -489,6 +497,7 @@ async function esqueci(){
   aviso(error?"Não consegui enviar: "+error.message:"Se o e-mail tiver conta, o link chega em alguns minutos.");
 }
 function telaNovaSenha(){
+  document.getElementById("lg-foto-wrap").style.display="none";
   for(const id of ["lg-nome","lg-email"]){ const el=document.getElementById(id); el.style.display="none"; el.required=false; }
   document.querySelectorAll("#login .modal-cancel").forEach(b=>b.style.display="none");
   const se=document.getElementById("lg-senha"); se.placeholder="Nova senha (mínimo 6)"; se.autocomplete="new-password";
@@ -499,13 +508,13 @@ async function entrar(e){ e.preventDefault();
   aviso("Entrando..."); const {error}=await sb.auth.signInWithPassword({email:campo("lg-email"),password:campo("lg-senha")}); if(error) return aviso(/confirm/i.test(error.message)?"Confirme o e-mail que você recebeu.":"E-mail ou senha incorretos."); iniciarSessao(); }
 let fotoCadastro=null;
 document.getElementById("lg-foto").addEventListener("change",async e=>{
-  fotoCadastro=null; const p=document.getElementById("lg-foto-preview"); p.style.display="none";
+  fotoCadastro=null; const p=document.getElementById("lg-foto-preview"); p.style.opacity=".65";
   const f=e.target.files[0]; if(!f)return;
   if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024){aviso("Escolha uma foto JPG, PNG ou WebP de até 5 MB.");return;}
   try{const b=await createImageBitmap(f); const cv=document.createElement("canvas");
     const sc=Math.min(1,400/Math.max(b.width,b.height)); cv.width=Math.round(b.width*sc); cv.height=Math.round(b.height*sc);
     cv.getContext("2d").drawImage(b,0,0,cv.width,cv.height); b.close();
-    fotoCadastro=cv.toDataURL("image/jpeg",.75); p.src=fotoCadastro; p.style.display="block";
+    fotoCadastro=cv.toDataURL("image/jpeg",.75); p.src=fotoCadastro; p.style.opacity="1";
   }catch{aviso("Não consegui ler a foto.");}
 });
 async function cadastrar(){
