@@ -276,7 +276,7 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
     <div class="modal-title">CORREIO</div>
     <input class="modal-input" id="lg-nome" placeholder="Seu nome (só no cadastro)" maxlength="40" autocomplete="name">
     <input class="modal-input" id="lg-email" type="email" placeholder="E-mail" autocomplete="email" required>
-    <input class="modal-input" id="lg-senha" type="password" placeholder="Senha (mínimo 6)" minlength="6" autocomplete="current-password" required>
+    <div style="position:relative"><input class="modal-input" id="lg-senha" type="password" placeholder="Senha (mínimo 6)" minlength="6" autocomplete="current-password" required><button type="button" aria-label="Mostrar senha" onclick="const c=document.getElementById('lg-senha');c.type=c.type==='password'?'text':'password';this.textContent=c.type==='password'?'👁':'🙈'" style="position:absolute;right:6px;top:0;height:46px;width:46px;background:none;border:0;font-size:1.2rem">👁</button></div>
     <button class="modal-ok">ENTRAR</button>
     <button type="button" class="modal-cancel" onclick="cadastrar()">Criar conta</button>
     <button type="button" class="modal-cancel" onclick="esqueci()">Esqueci minha senha</button>
@@ -502,7 +502,7 @@ async function cadastrar(){
   aviso("Criando conta...");
   const {data,error}=await sb.auth.signUp({email,password:senha,options:{data:{nome},emailRedirectTo:location.origin+location.pathname}});
   if(error) return aviso("Não deu certo: "+error.message);
-  if(!data.session) return aviso("Enviamos um e-mail. Confirme e depois toque em ENTRAR.");
+  if(!data.session) return aviso("Se esse e-mail já tem conta, toque em ENTRAR. Se é conta nova, ela precisa ser confirmada: avise o administrador.");
   iniciarSessao();
 }
 let canal=null;
