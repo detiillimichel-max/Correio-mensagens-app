@@ -275,6 +275,7 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
   <form style="width:100%;max-width:340px;display:flex;flex-direction:column" onsubmit="entrar(event)">
     <div class="modal-title">CORREIO</div>
     <input class="modal-input" id="lg-nome" placeholder="Seu nome (só no cadastro)" maxlength="40" autocomplete="name">
+    <label style="text-align:center;margin:10px 0;color:var(--muted)">Foto de perfil (opcional)<input id="lg-foto" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;width:100%;margin-top:6px"><img id="lg-foto-preview" alt="Prévia da foto" style="display:none;width:80px;height:80px;object-fit:cover;border-radius:50%;margin:8px auto"></label>
     <input class="modal-input" id="lg-email" type="email" placeholder="E-mail" autocomplete="email" required>
     <div style="position:relative"><input class="modal-input" id="lg-senha" type="password" placeholder="Senha (mínimo 6)" minlength="6" autocomplete="current-password" required><button type="button" aria-label="Mostrar senha" onclick="const c=document.getElementById('lg-senha');c.type=c.type==='password'?'text':'password';this.textContent=c.type==='password'?'👁':'🙈'" style="position:absolute;right:6px;top:0;height:46px;width:46px;background:none;border:0;font-size:1.2rem">👁</button></div>
     <button class="modal-ok">ENTRAR</button>
@@ -328,9 +329,9 @@ function abrirConversa(id,nome){ conversa=id; document.getElementById("msgInput"
 document.getElementById("inputFotoMembro").onchange=function(e){ const f=e.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=ev=>{const p=document.getElementById("prevMembro");p.src=ev.target.result;p.style.display="block";}; r.readAsDataURL(f); e.target.value=""; };
 function trocarFotoPerfil(){document.getElementById("inputFotoPerfil").click();}
 document.getElementById("inputFotoPerfil").onchange=async function(e){ const f=e.target.files[0]; if(!f)return; try{ toast("Enviando foto..."); const url=await upload(f,"avatars",""); salvarFoto(url); toast("Foto atualizada ✅"); sOk(); }catch(err){ const r=new FileReader(); r.onload=ev=>{ salvarFoto(ev.target.result); toast("Foto salva ✅"); }; r.readAsDataURL(f); } e.target.value=""; };
-function salvarFoto(url){ minhaFoto=url; localStorage.setItem("oio_foto",url); atualizarPerfil(); }
+function salvarFoto(url){ minhaFoto=url; if(meuId)localStorage.setItem("correio_foto_"+meuId,url); atualizarPerfil(); }
 function atualizarPerfil(){ const av=document.getElementById("perfil-av"); av.src=minhaFoto||""; if(!minhaFoto)av.style.background="var(--accent)"; document.getElementById("perfil-nome").textContent=meuNome; }
-async function sairSessao(){ await sb.auth.signOut(); localStorage.removeItem("oio_foto"); location.reload(); }
+async function sairSessao(){ await sb.auth.signOut(); if(meuId)localStorage.removeItem("correio_foto_"+meuId); location.reload(); }
 function closeModal(id){document.getElementById(id).classList.remove("aberto");}
 function bgClose(e,id){if(e.target===document.getElementById(id))closeModal(id);}
 const navBtns={"perfil":"btn-perfil","chat":"btn-chat","galeria":"btn-galeria","feed":"btn-feed","apps":"btn-apps"};
@@ -496,6 +497,17 @@ function telaNovaSenha(){
 async function entrar(e){ e.preventDefault();
   if(recuperando){ aviso("Salvando..."); const {error}=await sb.auth.updateUser({password:campo("lg-senha")}); if(error) return aviso("Não deu certo: "+error.message); recuperando=false; history.replaceState(null,"",location.pathname); return location.reload(); }
   aviso("Entrando..."); const {error}=await sb.auth.signInWithPassword({email:campo("lg-email"),password:campo("lg-senha")}); if(error) return aviso(/confirm/i.test(error.message)?"Confirme o e-mail que você recebeu.":"E-mail ou senha incorretos."); iniciarSessao(); }
+let fotoCadastro=null;
+document.getElementById("lg-foto").addEventListener("change",async e=>{
+  fotoCadastro=null; const p=document.getElementById("lg-foto-preview"); p.style.display="none";
+  const f=e.target.files[0]; if(!f)return;
+  if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>5*1024*1024){aviso("Escolha uma foto JPG, PNG ou WebP de até 5 MB.");return;}
+  try{const b=await createImageBitmap(f); const cv=document.createElement("canvas");
+    const sc=Math.min(1,400/Math.max(b.width,b.height)); cv.width=Math.round(b.width*sc); cv.height=Math.round(b.height*sc);
+    cv.getContext("2d").drawImage(b,0,0,cv.width,cv.height); b.close();
+    fotoCadastro=cv.toDataURL("image/jpeg",.75); p.src=fotoCadastro; p.style.display="block";
+  }catch{aviso("Não consegui ler a foto.");}
+});
 async function cadastrar(){
   const nome=campo("lg-nome"),email=campo("lg-email"),senha=campo("lg-senha");
   if(!nome||!email||senha.length<6) return aviso("Preencha nome, e-mail e uma senha de 6 ou mais.");
@@ -503,13 +515,14 @@ async function cadastrar(){
   const {data,error}=await sb.auth.signUp({email,password:senha,options:{data:{nome},emailRedirectTo:location.origin+location.pathname}});
   if(error) return aviso("Não deu certo: "+error.message);
   if(!data.session) return aviso("Se esse e-mail já tem conta, toque em ENTRAR. Se é conta nova, ela precisa ser confirmada: avise o administrador.");
+  if(fotoCadastro&&data.user){try{localStorage.setItem("correio_foto_"+data.user.id,fotoCadastro);}catch{aviso("Conta criada. Selecione a foto novamente no perfil.");}}
   iniciarSessao();
 }
 let canal=null;
 async function iniciarSessao(){
   if(recuperando) return telaNovaSenha();
   const {data:{session}}=await sb.auth.getSession(); if(!session) return aviso("Entre ou crie sua conta.");
-  const u=session.user; let {data:eu,error}=await sb.from("correio_membros").select("*").eq("user_id",u.id).maybeSingle();
+  const u=session.user; minhaFoto=localStorage.getItem("correio_foto_"+u.id)||""; let {data:eu,error}=await sb.from("correio_membros").select("*").eq("user_id",u.id).maybeSingle();
   if(error) return aviso("Erro de conexão. Abra de novo.");
   if(!eu){ const nome=(u.user_metadata?.nome||campo("lg-nome")||u.email.split("@")[0]).slice(0,40); const r=await sb.from("correio_membros").insert({user_id:u.id,nome}); if(r.error) return aviso("Erro ao pedir entrada: "+r.error.message); eu={nome,aprovado:false}; }
   if(!eu.aprovado) return aviso(`${eu.nome}, seu pedido foi enviado. Aguarde a aprovação e abra o app de novo.`);
