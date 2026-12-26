@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
-<title>OIO ONE · Família - FIX</title>
+<title>Correio</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#000000">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -227,7 +227,7 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
 <canvas id="bg-canvas"></canvas>
 <div id="toasts"></div>
 <header id="topo">
-  <div class="logo">OIO ONE<span class="logo-tag">FAMÍLIA</span></div>
+  <div class="logo">Correio<span class="logo-tag">FAMÍLIA</span></div>
 </header>
 <div id="familia-bar"></div>
 <section class="tela ativa" id="tela-chat"><div id="mensagens"></div></section>
@@ -293,7 +293,7 @@ function toggleTheme() { tema = tema==="dark" ? "light" : "dark"; localStorage.s
 aplicarTema(tema);
 let meuNome  = localStorage.getItem("oio_nome") || "";
 let minhaFoto = localStorage.getItem("oio_foto") || "";
-if (!meuNome) { meuNome = prompt("OIO ONE · Família\n\nQual é o seu nome?") || "Visitante"; localStorage.setItem("oio_nome", meuNome); }
+if (!meuNome) { meuNome = prompt("Correio · Família\n\nQual é o seu nome?") || "Visitante"; localStorage.setItem("oio_nome", meuNome); }
 const AC = window.AudioContext || window.webkitAudioContext; let actx;
 function getAC(){ if(!actx)actx=new AC(); return actx; }
 function beep(f=880,d=.08,t='sine',v=.25){ try{ const c=getAC(),o=c.createOscillator(),g=c.createGain(); o.connect(g);g.connect(c.destination);o.frequency.value=f;o.type=t; g.gain.setValueAtTime(v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d); o.start();o.stop(c.currentTime+d); }catch(e){} }

@@ -1,6 +1,6 @@
 {
-  "name": "OIO ONE · Telégrafo",
-  "short_name": "OIO Telégrafo",
+  "name": "Correio",
+  "short_name": "Correio",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

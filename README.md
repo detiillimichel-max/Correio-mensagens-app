@@ -1,5 +1,5 @@
-✨ O que faz o OIO ONE?
-O OIO ONE Família não é só um chat. É o telégrafo da sua casa, moderno, privado e seu.
+✨ O que faz o Correio?
+O Correio não é só um chat. É o correio da sua casa, moderno, privado e seu.
 
 Praticidade total: instala como app nativo em 1 toque e funciona mesmo sem internet para ver fotos já carregadas.
 
