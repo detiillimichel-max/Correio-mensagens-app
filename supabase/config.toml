@@ -1,0 +1,3 @@
+[functions.correio-signup]
+# Endpoint público, com validação Turnstile no servidor e trava de ativação.
+verify_jwt = false
