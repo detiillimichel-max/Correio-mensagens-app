@@ -26,7 +26,7 @@ Seu app já é um PWA. Não precisa Play Store.
 
 No Android / iPhone:
 
-Abre https://detiillimichel-max.github.io/OIO-telegrafo-
+Abre https://detiillimichel-max.github.io/Correio-mensagens-app/
 Menu do Chrome (3 pontinhos) > Instalar app ou Adicionar à tela inicial
 Pronto. O ícone CARTAS com as cores originais aparece na sua home, abre em tela cheia, com splash screen.
 🛠️ Tecnologias
@@ -45,4 +45,4 @@ PWA: manifest.json + sw.js com cache inteligente
 🔧 Instalação local
 bash
 # Acesse :
-https://github.com/detiillimichel-max/OIO-telegrafo 
+https://github.com/detiillimichel-max/Correio-mensagens-app 
