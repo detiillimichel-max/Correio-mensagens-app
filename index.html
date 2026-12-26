@@ -279,12 +279,14 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
     <input class="modal-input" id="lg-senha" type="password" placeholder="Senha (mínimo 6)" minlength="6" autocomplete="current-password" required>
     <button class="modal-ok">ENTRAR</button>
     <button type="button" class="modal-cancel" onclick="cadastrar()">Criar conta</button>
+    <button type="button" class="modal-cancel" onclick="esqueci()">Esqueci minha senha</button>
     <p id="lg-aviso" style="text-align:center;margin-top:12px;color:var(--muted)">Verificando...</p>
   </form>
 </div>
 <script>
 const SB_URL  = "https://uqdwtzlkqaosnweyoyit.supabase.co";
 const SB_KEY  = "sb_publishable_uafBQD1aJ3w8_eq4meOsNQ_wzk8TwhA";
+let recuperando = location.hash.includes("type=recovery"); // lido antes do Supabase limpar o endereço
 const sb = supabase.createClient(SB_URL, SB_KEY);
 async function upload(file, bucket, pasta="") {
   const nome  = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
@@ -479,7 +481,21 @@ function mostrarApps(cat){ const g=document.getElementById("apps-grid"); g.inner
 // ===== LOGIN =====
 const aviso=t=>document.getElementById("lg-aviso").textContent=t;
 const campo=id=>document.getElementById(id).value.trim();
-async function entrar(e){ e.preventDefault(); aviso("Entrando..."); const {error}=await sb.auth.signInWithPassword({email:campo("lg-email"),password:campo("lg-senha")}); if(error) return aviso(/confirm/i.test(error.message)?"Confirme o e-mail que você recebeu.":"E-mail ou senha incorretos."); iniciarSessao(); }
+async function esqueci(){
+  const email=campo("lg-email"); if(!email) return aviso("Escreva seu e-mail e toque de novo.");
+  aviso("Enviando...");
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  aviso(error?"Não consegui enviar: "+error.message:"Se o e-mail tiver conta, o link chega em alguns minutos.");
+}
+function telaNovaSenha(){
+  for(const id of ["lg-nome","lg-email"]){ const el=document.getElementById(id); el.style.display="none"; el.required=false; }
+  document.querySelectorAll("#login .modal-cancel").forEach(b=>b.style.display="none");
+  const se=document.getElementById("lg-senha"); se.placeholder="Nova senha (mínimo 6)"; se.autocomplete="new-password";
+  document.querySelector("#login .modal-ok").textContent="SALVAR SENHA"; aviso("Escolha uma nova senha.");
+}
+async function entrar(e){ e.preventDefault();
+  if(recuperando){ aviso("Salvando..."); const {error}=await sb.auth.updateUser({password:campo("lg-senha")}); if(error) return aviso("Não deu certo: "+error.message); recuperando=false; history.replaceState(null,"",location.pathname); return location.reload(); }
+  aviso("Entrando..."); const {error}=await sb.auth.signInWithPassword({email:campo("lg-email"),password:campo("lg-senha")}); if(error) return aviso(/confirm/i.test(error.message)?"Confirme o e-mail que você recebeu.":"E-mail ou senha incorretos."); iniciarSessao(); }
 async function cadastrar(){
   const nome=campo("lg-nome"),email=campo("lg-email"),senha=campo("lg-senha");
   if(!nome||!email||senha.length<6) return aviso("Preencha nome, e-mail e uma senha de 6 ou mais.");
@@ -491,6 +507,7 @@ async function cadastrar(){
 }
 let canal=null;
 async function iniciarSessao(){
+  if(recuperando) return telaNovaSenha();
   const {data:{session}}=await sb.auth.getSession(); if(!session) return aviso("Entre ou crie sua conta.");
   const u=session.user; let {data:eu,error}=await sb.from("correio_membros").select("*").eq("user_id",u.id).maybeSingle();
   if(error) return aviso("Erro de conexão. Abra de novo.");
