@@ -495,13 +495,22 @@ function botaoPlay(box,url){
 }
 function tocarVideo(box,url){
   if(box.dataset.url)return;
-  let original;
-  try{original=new URL(url);if(!/(^|\\.)facebook\\.com$/.test(original.hostname)||!/^https:$/.test(original.protocol))throw Error();}catch{toast("Link de vídeo inválido");return;}
+  let href;
+  try{
+    const original=new URL(String(url).trim());
+    if(!["https:","http:"].includes(original.protocol)||original.username||original.password)throw Error();
+    href=original.href;
+  }catch{
+    toast("Não foi possível ler o link deste vídeo. Tente abrir no Facebook.");
+    return;
+  }
   pararVideos();
   const f=document.createElement("iframe");
-  const player=new URL("https://www.facebook.com/plugins/video.php");
-  player.searchParams.set("show_text","false");player.searchParams.set("autoplay","true");player.searchParams.set("href",original.href);
-  f.src=player.href; f.title="Vídeo do Facebook"; f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.allowFullscreen=true;f.referrerPolicy="strict-origin-when-cross-origin";
+  // Mesmo formato do player que funcionava antes do redesign.
+  f.src="https://www.facebook.com/plugins/video.php?show_text=false&autoplay=true&href="+encodeURIComponent(href);
+  f.title="Vídeo do Facebook";
+  f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";
+  f.allowFullscreen=true;
   box.dataset.url=url;box.classList.add("loading");box.replaceChildren(f);
 }
 const videoObs=new IntersectionObserver(es=>es.forEach(e=>{
