@@ -195,6 +195,22 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
 .fbox.larga{aspect-ratio:16/10}
 .fbox iframe{width:100%;height:100%;border:0}
 .fplay{width:72px;height:72px;border-radius:50%;border:1px solid #00e5ff;background:rgba(0,229,255,.12);color:#00e5ff;font-size:1.5rem}
+
+/* Feed Facebook: visual editorial e reprodução sob demanda */
+.fcard{background:linear-gradient(155deg,#20384b,#172b3b);border-color:#36546a;box-shadow:0 12px 28px #07111d55}
+.fhead{gap:10px;padding:14px;color:#eaf6ff}
+.fav{flex-shrink:0}
+.fnome{flex:1;min-width:0}
+.fhead a{color:#73c6ff;background:#10283a;border:1px solid #42637a;padding:8px 12px;border-radius:20px}
+.fbox{position:relative;background:radial-gradient(ellipse at 50% 42%,#294c66,#102331 72%);isolation:isolate}
+.fbox iframe{position:absolute;inset:0}
+.fcover{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;color:#cce8fa;text-align:center}
+.fcover small{letter-spacing:2px;font-size:.65rem;text-transform:uppercase}
+.fplay{width:76px;height:76px;border:1px solid #a5e1ff;background:linear-gradient(145deg,#80d3ff,#3c91d2);color:#102334;box-shadow:0 0 32px #58b9ff66;cursor:pointer;display:grid;place-items:center;transition:transform .2s}
+.fplay:active{transform:scale(.92)}
+.fplay:focus-visible{outline:3px solid white;outline-offset:4px}
+.fbox.loading .fcover{display:none}
+
 .apps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .app-item{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;background:var(--glass);border:1px solid var(--border);border-radius:16px;color:var(--text);text-decoration:none;text-align:center;font:600 .68rem 'DM Sans',sans-serif;overflow-wrap:anywhere}
 .app-ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#00a8bf,#00e5ff);color:#000;font:700 1.1rem 'Orbitron',sans-serif}
@@ -469,13 +485,29 @@ function cartaoVideo(v){
   box.dataset.video=v.u; botaoPlay(box,v.u); card.append(head,box,...acoesPost(v.u)); videoObs.observe(box); return card;
 }
 function botaoPlay(box,url){
-  box.innerHTML=""; const b=document.createElement("button"); b.className="fplay"; b.setAttribute("aria-label","Assistir"); b.innerHTML='<i class="fa-solid fa-play"></i>';
+  box.replaceChildren();
+  const cover=document.createElement("div"); cover.className="fcover";
+  const b=document.createElement("button"); b.type="button"; b.className="fplay"; b.setAttribute("aria-label","Reproduzir vídeo com som");
+  b.innerHTML='<i class="fa-solid fa-play" aria-hidden="true"></i>';
+  const label=document.createElement("small"); label.textContent="Toque para assistir com som";
   b.onclick=()=>tocarVideo(box,url);
-  box.appendChild(b);
+  cover.append(b,label); box.appendChild(cover);
 }
-function tocarVideo(box,url){ if(box.dataset.url) return; pararVideos(); const f=document.createElement("iframe"); f.src="https://www.facebook.com/plugins/video.php?show_text=false&autoplay=true&href="+encodeURIComponent(url); f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen=true; box.dataset.url=url; box.innerHTML=""; box.appendChild(f); }
-const videoObs=new IntersectionObserver(es=>es.forEach(e=>{ const box=e.target; if(e.intersectionRatio>=.6) tocarVideo(box,box.dataset.video); else if(e.intersectionRatio<.2 && box.dataset.url){ botaoPlay(box,box.dataset.url); delete box.dataset.url; } }),{threshold:[0,.2,.6]});
-function pararVideos(){ document.querySelectorAll(".fbox[data-url]").forEach(box=>{ botaoPlay(box,box.dataset.url); delete box.dataset.url; }); }
+function tocarVideo(box,url){
+  if(box.dataset.url)return;
+  let original;
+  try{original=new URL(url);if(!/(^|\\.)facebook\\.com$/.test(original.hostname)||!/^https:$/.test(original.protocol))throw Error();}catch{toast("Link de vídeo inválido");return;}
+  pararVideos();
+  const f=document.createElement("iframe");
+  const player=new URL("https://www.facebook.com/plugins/video.php");
+  player.searchParams.set("show_text","false");player.searchParams.set("autoplay","true");player.searchParams.set("href",original.href);
+  f.src=player.href; f.title="Vídeo do Facebook"; f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.allowFullscreen=true;f.referrerPolicy="strict-origin-when-cross-origin";
+  box.dataset.url=url;box.classList.add("loading");box.replaceChildren(f);
+}
+const videoObs=new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.intersectionRatio<.2&&e.target.dataset.url){botaoPlay(e.target,e.target.dataset.url);delete e.target.dataset.url;e.target.classList.remove("loading");}
+}),{threshold:[0,.2]});
+function pararVideos(){document.querySelectorAll(".fbox[data-url]").forEach(box=>{botaoPlay(box,box.dataset.url);delete box.dataset.url;box.classList.remove("loading");});}
 // ===================== CURTIR, COMENTAR E COMPARTILHAR (salvo só no aparelho) =====================
 function lerLocal(k){ try{ return JSON.parse(localStorage.getItem(k))||{}; }catch(e){ return {}; } }
 function gravarLocal(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
