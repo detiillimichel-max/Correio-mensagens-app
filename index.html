@@ -166,9 +166,11 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
 .modal-ok{width:100%;padding:15px;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#000;border:none;border-radius:14px;font-family:var(--ff-head);font-size:.95rem;font-weight:700;letter-spacing:1px;cursor:pointer;margin-bottom:10px}
 .modal-cancel{width:100%;padding:12px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:14px;font-family:var(--ff-head);font-size:.88rem;cursor:pointer}
 /* Cadastro: foto integrada ao estilo escuro do Correio */
-#lg-foto-wrap{display:flex;align-items:center;gap:12px;margin:0 0 14px;color:var(--text);cursor:pointer}
+#lg-foto-wrap{display:flex;align-items:center;width:max-content;margin:0 0 14px;cursor:pointer}
 #lg-foto-wrap input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-#lg-foto-preview{display:block;width:58px;height:58px;flex:0 0 58px;object-fit:cover;border-radius:50%;border:1px solid var(--accent);background:var(--surface2)}
+#lg-foto-preview{display:block;width:64px;height:64px;object-fit:cover;border-radius:50%;border:2px solid var(--accent);background:var(--surface2)}
+#login .modal-cancel{color:#e5e7eb;border-color:#657084;margin:3px 0}
+#login #lg-aviso{color:#cbd5e1!important;line-height:1.5}
 #lg-foto-wrap .foto-cadastro-texto{display:flex;flex-direction:column;gap:4px}
 #lg-foto-wrap .foto-cadastro-texto strong{font-size:.88rem;font-weight:600}
 #lg-foto-wrap .foto-cadastro-texto small{color:var(--muted);font-size:.72rem}
@@ -283,7 +285,7 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
   <form style="width:100%;max-width:340px;display:flex;flex-direction:column" onsubmit="entrar(event)">
     <div class="modal-title">CORREIO</div>
     <input class="modal-input" id="lg-nome" placeholder="Seu nome (só no cadastro)" maxlength="40" autocomplete="name">
-    <label id="lg-foto-wrap"><input id="lg-foto" type="file" accept="image/jpeg,image/png,image/webp"><img id="lg-foto-preview" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='29' fill='%23151b24'/%3E%3Ccircle cx='30' cy='22' r='9' fill='%23667184'/%3E%3Cpath d='M12 49Q13 33 30 33Q47 33 48 49' fill='%23667184'/%3E%3C/svg%3E"><span class="foto-cadastro-texto"><strong>Foto de perfil (opcional)</strong><small>Toque para escolher ou trocar</small></span></label>
+    <label id="lg-foto-wrap" aria-label="Escolher foto de perfil"><input id="lg-foto" type="file" accept="image/jpeg,image/png,image/webp"><img id="lg-foto-preview" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Ccircle cx='30' cy='30' r='29' fill='%23151b24'/%3E%3Ccircle cx='30' cy='22' r='9' fill='%23667184'/%3E%3Cpath d='M12 49Q13 33 30 33Q47 33 48 49' fill='%23667184'/%3E%3C/svg%3E"></label>
     <input class="modal-input" id="lg-email" type="email" placeholder="E-mail" autocomplete="email" required>
     <div style="position:relative"><input class="modal-input" id="lg-senha" type="password" placeholder="Senha (mínimo 6)" minlength="6" autocomplete="current-password" required><button type="button" aria-label="Mostrar senha" onclick="const c=document.getElementById('lg-senha');c.type=c.type==='password'?'text':'password';this.textContent=c.type==='password'?'👁':'🙈'" style="position:absolute;right:6px;top:0;height:46px;width:46px;background:none;border:0;font-size:1.2rem">👁</button></div>
     <button class="modal-ok">ENTRAR</button>
@@ -561,11 +563,12 @@ async function cadastrar(){
   try{
     const {data,error}=await sb.auth.signUp({email,password:senha,options:{data:{nome},emailRedirectTo:correioRedirect()}});
     if(error){
-      if(error.status===429)return aviso("Muitas tentativas. Aguarde antes de tentar novamente.");
+      if(error.status===429)return aviso("Limite de e-mails ou tentativas atingido. Aguarde antes de reenviar.");
+      if(error.status>=500)return aviso("O serviço de autenticação ou envio está indisponível. Tente mais tarde.");
       if(error.code==="user_already_exists")return aviso("Tente entrar ou confirmar o cadastro existente.");
       return aviso("Não foi possível criar a conta. Confira os dados e tente novamente.");
     }
-    if(!data?.session){guardarFotoPendente(email);document.getElementById("correio-reenviar").style.display="block";
+    if(!data?.session){if(data?.user?.identities?.length===0){document.getElementById("correio-reenviar").style.display="block";return aviso("Não foi possível confirmar se este cadastro é novo. Se já possui conta, tente entrar ou reenviar a confirmação.");}guardarFotoPendente(email);document.getElementById("correio-reenviar").style.display="block";
       return aviso("Verifique seu e-mail e spam para confirmar. Depois, entre no Correio.");}
     guardarFotoPendente(email);aplicarFotoPendente(data.user);
     await iniciarSessao();
@@ -575,7 +578,7 @@ async function cadastrar(){
 let canal=null;
 async function iniciarSessao(){
   if(recuperando) return telaNovaSenha();
-  const {data:{session}}=await sb.auth.getSession(); if(!session) return aviso("Entre ou crie sua conta.");
+  const {data:{session}}=await sb.auth.getSession(); if(!session) return aviso("Entre ou crie sua conta. Se confirmou por e-mail, faça login.");
   const u=session.user; aplicarFotoPendente(u); minhaFoto=localStorage.getItem("correio_foto_"+u.id)||""; let {data:eu,error}=await sb.from("correio_membros").select("*").eq("user_id",u.id).maybeSingle();
   if(error) return aviso("Erro de conexão. Abra de novo.");
   if(!eu){ const nome=(u.user_metadata?.nome||campo("lg-nome")||u.email.split("@")[0]).slice(0,40); const r=await sb.from("correio_membros").insert({user_id:u.id,nome}); if(r.error) return aviso("Erro ao pedir entrada: "+r.error.message); eu={nome,aprovado:false}; }
