@@ -282,6 +282,7 @@ html[data-theme="dark"] .membro.ativo .membro-ring{background:linear-gradient(13
     <div class="perfil-nome" id="perfil-nome">–</div>
     <div class="perfil-stats"><div class="stat"><span class="stat-n" id="st-msgs">0</span><span class="stat-l">Msgs</span></div><div class="stat"><span class="stat-n" id="st-midia">0</span><span class="stat-l">Mídias</span></div><div class="stat"><span class="stat-n" id="st-membros">0</span><span class="stat-l">Membros</span></div></div>
   </div>
+  <div class="perfil-rows" id="pedidos-box" style="display:none;margin-bottom:12px"><div class="sec-header">PEDIDOS PARA ENTRAR</div><div id="pedidos-lista"></div></div>
   <div class="perfil-rows">
     <div class="prow" onclick="trocarFotoPerfil()"><i class="fa-solid fa-camera"></i><span>Trocar foto</span><i class="fa-solid fa-chevron-right ch"></i></div>
     <div class="prow" onclick="toggleTheme()"><i class="fa-solid fa-circle-half-stroke"></i><span>Modo claro / escuro</span><i class="fa-solid fa-chevron-right ch"></i></div>
@@ -371,11 +372,36 @@ function trocarFotoPerfil(){document.getElementById("inputFotoPerfil").click();}
 document.getElementById("inputFotoPerfil").onchange=async function(e){ const f=e.target.files[0]; if(!f)return; try{ toast("Enviando foto..."); const url=await upload(f,"avatars",""); salvarFoto(url); toast("Foto atualizada ✅"); sOk(); }catch(err){ const r=new FileReader(); r.onload=ev=>{ salvarFoto(ev.target.result); toast("Foto salva ✅"); }; r.readAsDataURL(f); } e.target.value=""; };
 function salvarFoto(url){ minhaFoto=url; if(meuId)localStorage.setItem("correio_foto_"+meuId,url); atualizarPerfil(); }
 function atualizarPerfil(){ const av=document.getElementById("perfil-av"); av.src=minhaFoto||""; if(!minhaFoto)av.style.background="var(--accent)"; document.getElementById("perfil-nome").textContent=meuNome; }
+// Pedidos de entrada: o banco só responde e só aceita decisão do administrador.
+async function carregarPedidos(avisar=false){
+  if(!meuId)return;
+  const {data,error}=await sb.rpc("correio_pedidos");
+  const box=document.getElementById("pedidos-box"), lista=document.getElementById("pedidos-lista");
+  lista.replaceChildren();
+  if(error||!data?.length){box.style.display="none";return;}
+  box.style.display="";
+  data.forEach(p=>{
+    const linha=document.createElement("div"); linha.className="prow";
+    const quem=document.createElement("span"); quem.textContent=p.nome; const mail=document.createElement("small"); mail.textContent=p.email; mail.style.cssText="display:block;opacity:.7;overflow-wrap:anywhere"; quem.appendChild(mail); linha.appendChild(quem);
+    [["Liberar",true],["Recusar",false]].forEach(([texto,liberar])=>{const b=document.createElement("button"); b.type="button"; b.className="chip"+(liberar?" ativo":""); b.textContent=texto; b.onclick=()=>decidirPedido(p,liberar,b); linha.appendChild(b);});
+    lista.appendChild(linha);
+  });
+  if(avisar)toast(data.length===1?"1 pedido para entrar. Veja no Perfil.":data.length+" pedidos para entrar. Veja no Perfil.");
+}
+async function decidirPedido(p,liberar,botao){
+  if(!confirm((liberar?"Liberar ":"Recusar ")+p.nome+" ("+p.email+")?"))return;
+  botao.disabled=true;
+  const {data,error}=await sb.rpc("correio_decidir",{p_user:p.user_id,p_liberar:liberar});
+  if(error||!data){botao.disabled=false;toast("Não foi possível salvar. Tente novamente.");return carregarPedidos();}
+  toast(liberar?p.nome+" foi liberado ✅":"Pedido recusado");
+  if(liberar){const {data:todos}=await sb.from("correio_membros").select("user_id,nome").eq("aprovado",true).order("nome"); membros=todos||[]; renderMembros();}
+  carregarPedidos();
+}
 async function sairSessao(){ await sb.auth.signOut(); if(meuId)localStorage.removeItem("correio_foto_"+meuId); location.reload(); }
 function closeModal(id){document.getElementById(id).classList.remove("aberto");}
 function bgClose(e,id){if(e.target===document.getElementById(id))closeModal(id);}
 const navBtns={"perfil":"btn-perfil","chat":"btn-chat","galeria":"btn-galeria","feed":"btn-feed","apps":"btn-apps"};
-function abrirTela(id){ document.querySelectorAll(".tela").forEach(t=>t.classList.remove("ativa")); document.getElementById("tela-"+id).classList.add("ativa"); document.getElementById("controles").style.display=id==="chat"?"flex":"none"; Object.entries(navBtns).forEach(([k,v])=>{const b=document.getElementById(v);if(b)b.classList.toggle("ativo",k===id);}); if(id==="perfil")atualizarPerfil(); const cheia=id==="feed"||id==="apps"; document.getElementById("familia-bar").style.display=cheia?"none":"flex"; if(id==="feed")iniciarFeed(); else pararVideos(); if(id==="apps")iniciarApps(); vib(25); }
+function abrirTela(id){ document.querySelectorAll(".tela").forEach(t=>t.classList.remove("ativa")); document.getElementById("tela-"+id).classList.add("ativa"); document.getElementById("controles").style.display=id==="chat"?"flex":"none"; Object.entries(navBtns).forEach(([k,v])=>{const b=document.getElementById(v);if(b)b.classList.toggle("ativo",k===id);}); if(id==="perfil"){atualizarPerfil();carregarPedidos();} const cheia=id==="feed"||id==="apps"; document.getElementById("familia-bar").style.display=cheia?"none":"flex"; if(id==="feed")iniciarFeed(); else pararVideos(); if(id==="apps")iniciarApps(); vib(25); }
 async function atualizarPresenca(){ if(!meuId) return; try{ await sb.from("typing_status").upsert({user_id:meuNome,chat_key:"online",updated_at:new Date().toISOString()},{onConflict:"user_id,chat_key"}); }catch(e){ console.log("presenca erro", e.message); } }
 setInterval(atualizarPresenca,30000); atualizarPresenca();
 
@@ -648,7 +674,7 @@ async function iniciarSessaoInterna(session){
   if(!eu.aprovado) return aviso(`${eu.nome}, seu pedido foi enviado. Aguarde o administrador da família liberar e entre novamente.`);
   meuId=u.id; meuNome=eu.nome; document.getElementById("login").style.display="none";
   const {data:todos}=await sb.from("correio_membros").select("user_id,nome").eq("aprovado",true).order("nome"); membros=todos||[]; renderMembros(); atualizarPresenca();
-  await carregarMensagens();
+  await carregarMensagens(); carregarPedidos(true);
   if(!canal) canal=sb.channel("correio").on("postgres_changes",{event:"INSERT",schema:"public",table:"correio_mensagens"},p=>receber(p.new)).subscribe();
 }
 sb.auth.onAuthStateChange((event,session)=>{
