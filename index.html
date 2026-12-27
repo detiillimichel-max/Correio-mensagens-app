@@ -644,8 +644,8 @@ async function iniciarSessaoInterna(session){
   if(!session) return aviso("Entre ou crie sua conta. Se confirmou por e-mail, faça login.");
   const u=session.user; aplicarFotoPendente(u); minhaFoto=localStorage.getItem("correio_foto_"+u.id)||""; let {data:eu,error}=await sb.from("correio_membros").select("*").eq("user_id",u.id).maybeSingle();
   if(error) return aviso("Login realizado, mas não foi possível consultar seu perfil do Correio. Tente entrar novamente.");
-  if(!eu){ const nome=(u.user_metadata?.nome||campo("lg-nome")||u.email.split("@")[0]).slice(0,40); const r=await sb.from("correio_membros").insert({user_id:u.id,nome,aprovado:true}); if(r.error) return aviso("Login realizado, mas não foi possível criar seu perfil do Correio. Código: "+(r.error.code||"indisponível")); eu={nome,aprovado:true}; }
-  if(!eu.aprovado) return aviso(`${eu.nome}, sua conta ainda não foi liberada. Saia e entre novamente após a atualização.`);
+  if(!eu){ const nome=(u.user_metadata?.nome||campo("lg-nome")||u.email.split("@")[0]).slice(0,40); const r=await sb.from("correio_membros").insert({user_id:u.id,nome,aprovado:false}); if(r.error) return aviso("Login realizado, mas não foi possível criar seu perfil do Correio. Código: "+(r.error.code||"indisponível")); eu={nome,aprovado:false}; }
+  if(!eu.aprovado) return aviso(`${eu.nome}, seu pedido foi enviado. Aguarde o administrador da família liberar e entre novamente.`);
   meuId=u.id; meuNome=eu.nome; document.getElementById("login").style.display="none";
   const {data:todos}=await sb.from("correio_membros").select("user_id,nome").eq("aprovado",true).order("nome"); membros=todos||[]; renderMembros(); atualizarPresenca();
   await carregarMensagens();
