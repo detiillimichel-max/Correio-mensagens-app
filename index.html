@@ -298,7 +298,10 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
 <script>
 const SB_URL  = "https://uqdwtzlkqaosnweyoyit.supabase.co";
 const SB_KEY  = "sb_publishable_uafBQD1aJ3w8_eq4meOsNQ_wzk8TwhA";
-let recuperando = location.hash.includes("type=recovery"); // lido antes do Supabase limpar o endereço
+const correioRecoveryKey="correio_recovery_pending";
+const correioRecoveryUrl=new URL(location.href);
+const correioRecoveryMarcado=Number(localStorage.getItem(correioRecoveryKey)||0)>Date.now();
+let recuperando = location.hash.includes("type=recovery") || (correioRecoveryUrl.searchParams.has("code") && correioRecoveryMarcado);
 const sb = supabase.createClient(SB_URL, SB_KEY);
 async function upload(file, bucket, pasta="") {
   const nome  = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
@@ -495,9 +498,11 @@ const aviso=t=>document.getElementById("lg-aviso").textContent=t;
 const campo=id=>document.getElementById(id).value.trim();
 async function esqueci(){
   const email=campo("lg-email"); if(!email) return aviso("Escreva seu e-mail e toque de novo.");
-  aviso("Enviando...");
-  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
-  aviso(error?"Não consegui enviar: "+error.message:"Se o e-mail tiver conta, o link chega em alguns minutos.");
+  aviso("Solicitando recuperação...");
+  localStorage.setItem(correioRecoveryKey,String(Date.now()+3600000));
+  try{const {error}=await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(),{redirectTo:location.origin+location.pathname});
+  if(error){localStorage.removeItem(correioRecoveryKey);return aviso(error.status===429?"Limite de tentativas. Aguarde antes de pedir outro link.":"Não foi possível solicitar o link. Tente novamente.");}
+  aviso("Solicitação aceita. Verifique a caixa de entrada e o spam. Abra o link no mesmo navegador.");}catch{localStorage.removeItem(correioRecoveryKey);aviso("Falha de conexão ao solicitar recuperação.");}
 }
 function telaNovaSenha(){
   document.getElementById("lg-foto-wrap").style.display="none";
@@ -507,7 +512,7 @@ function telaNovaSenha(){
   document.querySelector("#login .modal-ok").textContent="SALVAR SENHA"; aviso("Escolha uma nova senha.");
 }
 async function entrar(e){ e.preventDefault();
-  if(recuperando){ aviso("Salvando..."); const {error}=await sb.auth.updateUser({password:campo("lg-senha")}); if(error) return aviso("Não deu certo: "+error.message); recuperando=false; history.replaceState(null,"",location.pathname); return location.reload(); }
+  if(recuperando){ aviso("Salvando..."); const {error}=await sb.auth.updateUser({password:campo("lg-senha")}); if(error) return aviso("Não deu certo: "+error.message); recuperando=false; localStorage.removeItem(correioRecoveryKey); history.replaceState(null,"",location.pathname); return location.reload(); }
   const email=campo("lg-email").trim().toLowerCase(), senha=campo("lg-senha");
   if(!email||!senha)return aviso("Digite o e-mail e a senha.");
   aviso("Entrando...");
@@ -595,7 +600,10 @@ async function iniciarSessaoInterna(session){
   await carregarMensagens();
   if(!canal) canal=sb.channel("correio").on("postgres_changes",{event:"INSERT",schema:"public",table:"correio_mensagens"},p=>receber(p.new)).subscribe();
 }
-sb.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session)setTimeout(()=>iniciarSessao(session),0);});
+sb.auth.onAuthStateChange((event,session)=>{
+  if(event==="PASSWORD_RECOVERY"){recuperando=true;localStorage.removeItem(correioRecoveryKey);setTimeout(()=>telaNovaSenha(),0);return;}
+  if(event==="SIGNED_IN"&&session&&!recuperando)setTimeout(()=>iniciarSessao(session),0);
+});
 renderJogos(); iniciarSessao(); carregarGaleria();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js")})}</script>
