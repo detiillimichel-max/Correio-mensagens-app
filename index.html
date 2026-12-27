@@ -508,18 +508,19 @@ function telaNovaSenha(){
 }
 async function entrar(e){ e.preventDefault();
   if(recuperando){ aviso("Salvando..."); const {error}=await sb.auth.updateUser({password:campo("lg-senha")}); if(error) return aviso("Não deu certo: "+error.message); recuperando=false; history.replaceState(null,"",location.pathname); return location.reload(); }
-  const email=campo("lg-email").trim(), senha=campo("lg-senha");
+  const email=campo("lg-email").trim().toLowerCase(), senha=campo("lg-senha");
   if(!email||!senha)return aviso("Digite o e-mail e a senha.");
   aviso("Entrando...");
   try{
-    const {error}=await sb.auth.signInWithPassword({email,password:senha});
+    const {data,error}=await sb.auth.signInWithPassword({email,password:senha});
     if(error){
       if(error.code==="email_not_confirmed")return aviso("Confirme seu e-mail antes de entrar.");
-      if(error.code==="invalid_credentials")return aviso("E-mail ou senha não reconhecidos. Se ainda não criou a conta, toque em Criar conta.");
+      if(error.code==="invalid_credentials")return aviso("Conta já cadastrada: confira a senha ou toque em Esqueci minha senha.");
       if(error.status===429)return aviso("Muitas tentativas. Aguarde e tente novamente.");
       return aviso("Não foi possível entrar. Tente novamente em instantes.");
     }
-    await iniciarSessao();
+    if(!data?.session)return aviso("Login não retornou uma sessão. Tente novamente.");
+    await iniciarSessao(data.session);
   }catch{return aviso("Não foi possível conectar. Verifique sua internet e tente novamente.");}
 }
 let fotoCadastro=null;
@@ -571,23 +572,25 @@ async function cadastrar(){
     if(!data?.session){if(data?.user?.identities?.length===0){document.getElementById("correio-reenviar").style.display="block";return aviso("Não foi possível confirmar se este cadastro é novo. Se já possui conta, tente entrar ou reenviar a confirmação.");}guardarFotoPendente(email);document.getElementById("correio-reenviar").style.display="block";
       return aviso("Verifique seu e-mail e spam para confirmar. Depois, entre no Correio.");}
     guardarFotoPendente(email);aplicarFotoPendente(data.user);
-    await iniciarSessao();
+    await iniciarSessao(data.session);
   }catch{aviso("Não foi possível conectar. Verifique sua internet e tente novamente.");}
   finally{correioCadastroOcupado=false;btn.disabled=false;}
 }
 let canal=null;
-async function iniciarSessao(){
+async function iniciarSessao(session){
   if(recuperando) return telaNovaSenha();
-  const {data:{session}}=await sb.auth.getSession(); if(!session) return aviso("Entre ou crie sua conta. Se confirmou por e-mail, faça login.");
+  if(!session){const result=await sb.auth.getSession();if(result.error)return aviso("Não foi possível recuperar sua sessão.");session=result.data.session;}
+  if(!session) return aviso("Entre ou crie sua conta. Se confirmou por e-mail, faça login.");
   const u=session.user; aplicarFotoPendente(u); minhaFoto=localStorage.getItem("correio_foto_"+u.id)||""; let {data:eu,error}=await sb.from("correio_membros").select("*").eq("user_id",u.id).maybeSingle();
-  if(error) return aviso("Erro de conexão. Abra de novo.");
-  if(!eu){ const nome=(u.user_metadata?.nome||campo("lg-nome")||u.email.split("@")[0]).slice(0,40); const r=await sb.from("correio_membros").insert({user_id:u.id,nome}); if(r.error) return aviso("Erro ao pedir entrada: "+r.error.message); eu={nome,aprovado:false}; }
+  if(error) return aviso("Login realizado, mas não foi possível consultar seu perfil do Correio. Tente entrar novamente.");
+  if(!eu){ const nome=(u.user_metadata?.nome||campo("lg-nome")||u.email.split("@")[0]).slice(0,40); const r=await sb.from("correio_membros").insert({user_id:u.id,nome}); if(r.error) return aviso("Login realizado, mas não foi possível criar seu perfil do Correio. Código: "+(r.error.code||"indisponível")); eu={nome,aprovado:false}; }
   if(!eu.aprovado) return aviso(`${eu.nome}, seu pedido foi enviado. Aguarde a aprovação e abra o app de novo.`);
   meuId=u.id; meuNome=eu.nome; document.getElementById("login").style.display="none";
   const {data:todos}=await sb.from("correio_membros").select("user_id,nome").eq("aprovado",true).order("nome"); membros=todos||[]; renderMembros(); atualizarPresenca();
   await carregarMensagens();
   if(!canal) canal=sb.channel("correio").on("postgres_changes",{event:"INSERT",schema:"public",table:"correio_mensagens"},p=>receber(p.new)).subscribe();
 }
+sb.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"&&session)setTimeout(()=>iniciarSessao(session),0);});
 renderJogos(); iniciarSessao(); carregarGaleria();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js")})}</script>
