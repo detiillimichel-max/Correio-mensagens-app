@@ -1,8 +1,8 @@
 {
   "name": "Correio",
   "short_name": "Correio",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/Correio-mensagens-app/index.html",
+  "scope": "/Correio-mensagens-app/",
   "display": "standalone",
   "background_color": "#060608",
   "theme_color": "#000000",
@@ -17,5 +17,6 @@
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "id": "/Correio-mensagens-app/"
 }
