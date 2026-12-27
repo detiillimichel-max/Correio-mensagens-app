@@ -508,41 +508,34 @@ function cartaoVideo(v){
   const t=document.createElement("div"); t.className="fnome"; t.textContent=v.c; const sub=document.createElement("small"); sub.textContent="Salvo na sua coleção"; t.appendChild(sub);
   const a=document.createElement("a"); a.href=v.u; a.target="_blank"; a.rel="noopener"; a.textContent="Abrir ↗"; head.append(av,t,a);
   const box=document.createElement("div"); box.className="fbox"+(v.r?"":" larga");
-  box.dataset.video=v.u; botaoPlay(box,v.u); card.append(head,box,...acoesPost(v.u)); videoObs.observe(box); return card;
+  box.dataset.video=v.u; card.append(head,box,...acoesPost(v.u)); videoObs.observe(box); saidaObs.observe(box); return card;
 }
-function botaoPlay(box,url){
-  box.replaceChildren();
-  const cover=document.createElement("div"); cover.className="fcover";
-  const b=document.createElement("button"); b.type="button"; b.className="fplay"; b.setAttribute("aria-label","Reproduzir vídeo com som");
-  b.innerHTML='<i class="fa-solid fa-play" aria-hidden="true"></i>';
-  const label=document.createElement("small"); label.textContent="Toque para assistir com som";
-  b.onclick=()=>tocarVideo(box,url);
-  cover.append(b,label); box.appendChild(cover);
-}
-function tocarVideo(box,url){
-  if(box.dataset.url)return;
+// O player do Facebook (com a capa do vídeo) entra quando o cartão se aproxima da tela.
+function mostrarVideo(box){
+  if(box.querySelector("iframe"))return;
   let href;
   try{
-    const original=new URL(String(url).trim());
+    const original=new URL(String(box.dataset.video).trim());
     if(!["https:","http:"].includes(original.protocol)||original.username||original.password)throw Error();
     href=original.href;
-  }catch{
-    toast("Não foi possível ler o link deste vídeo. Tente abrir no Facebook.");
-    return;
-  }
-  pararVideos();
+  }catch{ box.textContent="Não foi possível ler o link deste vídeo. Toque em Abrir."; return; }
   const f=document.createElement("iframe");
-  // Mesmo formato do player que funcionava antes do redesign.
-  f.src="https://www.facebook.com/plugins/video.php?show_text=false&autoplay=true&href="+encodeURIComponent(href);
+  f.src="https://www.facebook.com/plugins/video.php?show_text=false&autoplay=false&href="+encodeURIComponent(href);
   f.title="Vídeo do Facebook";
   f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";
   f.allowFullscreen=true;
-  box.dataset.url=url;box.classList.add("loading");box.replaceChildren(f);
+  box.classList.add("loading");box.replaceChildren(f);
 }
-const videoObs=new IntersectionObserver(es=>es.forEach(e=>{
-  if(e.intersectionRatio<.2&&e.target.dataset.url){botaoPlay(e.target,e.target.dataset.url);delete e.target.dataset.url;e.target.classList.remove("loading");}
+function tirarVideo(box){ box.replaceChildren(); delete box.dataset.tocou; box.classList.remove("loading"); }
+// Carrega perto da tela e descarrega longe dela, para não pesar no celular.
+const videoObs=new IntersectionObserver(es=>es.forEach(e=>{ e.isIntersecting?mostrarVideo(e.target):tirarVideo(e.target); }),{rootMargin:"400px 0px"});
+// Vídeo que foi tocado é reiniciado ao sair da tela, para o som não continuar.
+const saidaObs=new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.intersectionRatio<.2&&e.target.dataset.tocou){tirarVideo(e.target);mostrarVideo(e.target);}
 }),{threshold:[0,.2]});
-function pararVideos(){document.querySelectorAll(".fbox[data-url]").forEach(box=>{botaoPlay(box,box.dataset.url);delete box.dataset.url;box.classList.remove("loading");});}
+// O toque dentro do player só é percebido pela troca de foco para o iframe.
+window.addEventListener("blur",()=>setTimeout(()=>{const f=document.activeElement; if(f?.tagName==="IFRAME"&&f.parentElement?.dataset.video)f.parentElement.dataset.tocou="1";},0));
+function pararVideos(){document.querySelectorAll(".fbox").forEach(tirarVideo);}
 // ===================== CURTIR, COMENTAR E COMPARTILHAR (salvo só no aparelho) =====================
 function lerLocal(k){ try{ return JSON.parse(localStorage.getItem(k))||{}; }catch(e){ return {}; } }
 function gravarLocal(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
