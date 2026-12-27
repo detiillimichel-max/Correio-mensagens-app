@@ -576,8 +576,13 @@ async function cadastrar(){
   }catch{aviso("Não foi possível conectar. Verifique sua internet e tente novamente.");}
   finally{correioCadastroOcupado=false;btn.disabled=false;}
 }
-let canal=null;
-async function iniciarSessao(session){
+let canal=null, correioInicioPendente=null;
+function iniciarSessao(session){
+  if(correioInicioPendente)return correioInicioPendente;
+  correioInicioPendente=iniciarSessaoInterna(session).finally(()=>{correioInicioPendente=null;});
+  return correioInicioPendente;
+}
+async function iniciarSessaoInterna(session){
   if(recuperando) return telaNovaSenha();
   if(!session){const result=await sb.auth.getSession();if(result.error)return aviso("Não foi possível recuperar sua sessão.");session=result.data.session;}
   if(!session) return aviso("Entre ou crie sua conta. Se confirmou por e-mail, faça login.");
