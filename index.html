@@ -279,7 +279,6 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
 <input type="file" id="inputFotoMembro" accept="image/*" style="display:none">
 <div class="modal-bg" id="modalMembro" onclick="bgClose(event,'modalMembro')"><div class="modal-sheet"><div class="modal-handle"></div><div class="modal-title">NOVO MEMBRO</div><img class="foto-prev" id="prevMembro" src="" alt=""><button class="modal-cancel" onclick="document.getElementById('inputFotoMembro').click()" style="margin-bottom:12px"><i class="fa-solid fa-camera"></i> Escolher foto</button><input class="modal-input" id="novoNome" placeholder="Nome..." maxlength="20"><button class="modal-ok" onclick="adicionarMembro()">ADICIONAR</button><button class="modal-cancel" onclick="closeModal('modalMembro')">Cancelar</button></div></div>
 <div class="modal-bg" id="modalNome" onclick="bgClose(event,'modalNome')"><div class="modal-sheet"><div class="modal-handle"></div><div class="modal-title">ALTERAR NOME</div><input class="modal-input" id="inputNome" placeholder="Seu nome..." maxlength="20"><button class="modal-ok" onclick="salvarNome()">SALVAR</button><button class="modal-cancel" onclick="closeModal('modalNome')">Cancelar</button></div></div>
-<meta name="correio-turnstile-sitekey" content="">
 <div id="login" style="position:fixed;inset:0;z-index:2000;background:var(--bg,#060608);display:flex;align-items:center;justify-content:center;padding:24px">
   <form style="width:100%;max-width:340px;display:flex;flex-direction:column" onsubmit="entrar(event)">
     <div class="modal-title">CORREIO</div>
@@ -288,7 +287,7 @@ html,body{height:100%;width:100%;overflow:hidden;position:fixed;background:var(-
     <input class="modal-input" id="lg-email" type="email" placeholder="E-mail" autocomplete="email" required>
     <div style="position:relative"><input class="modal-input" id="lg-senha" type="password" placeholder="Senha (mínimo 6)" minlength="6" autocomplete="current-password" required><button type="button" aria-label="Mostrar senha" onclick="const c=document.getElementById('lg-senha');c.type=c.type==='password'?'text':'password';this.textContent=c.type==='password'?'👁':'🙈'" style="position:absolute;right:6px;top:0;height:46px;width:46px;background:none;border:0;font-size:1.2rem">👁</button></div>
     <button class="modal-ok">ENTRAR</button>
-    <div id="correio-captcha" style="display:none;margin:8px auto"></div>
+    <button type="button" class="modal-cancel" id="correio-reenviar" style="display:none" onclick="reenviarConfirmacao()">Reenviar confirmação</button>
     <button type="button" class="modal-cancel" id="correio-cadastro-btn" onclick="cadastrar()">Criar conta</button>
     <button type="button" class="modal-cancel" onclick="esqueci()">Esqueci minha senha</button>
     <p id="lg-aviso" style="text-align:center;margin-top:12px;color:var(--muted)">Verificando...</p>
@@ -513,7 +512,7 @@ async function entrar(e){ e.preventDefault();
   try{
     const {error}=await sb.auth.signInWithPassword({email,password:senha});
     if(error){
-      if(error.code==="email_not_confirmed")return aviso("Conta ainda não confirmada. O cadastro sem e-mail não está ativo neste app.");
+      if(error.code==="email_not_confirmed")return aviso("Confirme seu e-mail antes de entrar.");
       if(error.code==="invalid_credentials")return aviso("E-mail ou senha não reconhecidos. Se ainda não criou a conta, toque em Criar conta.");
       if(error.status===429)return aviso("Muitas tentativas. Aguarde e tente novamente.");
       return aviso("Não foi possível entrar. Tente novamente em instantes.");
@@ -532,44 +531,52 @@ document.getElementById("lg-foto").addEventListener("change",async e=>{
     fotoCadastro=cv.toDataURL("image/jpeg",.75); p.src=fotoCadastro; p.style.opacity="1";
   }catch{aviso("Não consegui ler a foto.");}
 });
-// Cadastro exclusivo do Correio: não há fallback para o signUp público.
-const correioSiteKey=document.querySelector('meta[name="correio-turnstile-sitekey"]').content.trim();
-let correioCaptcha=null, correioCaptchaToken="", correioCadastroOcupado=false;
-function iniciarCorreioCaptcha(){
-  if(!correioSiteKey||correioCaptcha!==null||!window.turnstile)return;
-  const el=document.getElementById("correio-captcha"); el.style.display="block";
-  correioCaptcha=window.turnstile.render(el,{sitekey:correioSiteKey,action:"correio_signup",callback:t=>{correioCaptchaToken=t;}, "expired-callback":()=>{correioCaptchaToken="";},"error-callback":()=>{correioCaptchaToken="";}});
+// Cadastro padrão do Supabase com confirmação por e-mail.
+let correioCadastroOcupado=false;
+const correioRedirect=()=>location.origin+location.pathname;
+const correioEmail=()=>campo("lg-email").toLowerCase();
+function guardarFotoPendente(email){
+  if(!fotoCadastro)return;
+  try{localStorage.setItem("correio_foto_pendente",JSON.stringify({email,foto:fotoCadastro}));}catch{}
 }
-if(correioSiteKey){
-  const script=document.createElement("script");
-  script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-  script.async=true; script.defer=true; script.onload=iniciarCorreioCaptcha; document.head.appendChild(script);
+function aplicarFotoPendente(user){
+  try{const p=JSON.parse(localStorage.getItem("correio_foto_pendente")||"null");
+    if(p?.email===user.email?.toLowerCase()&&p.foto){localStorage.setItem("correio_foto_"+user.id,p.foto);localStorage.removeItem("correio_foto_pendente");}
+  }catch{}
+}
+async function reenviarConfirmacao(){
+  const email=correioEmail(); if(!email)return aviso("Digite seu e-mail.");
+  try{const {error}=await sb.auth.resend({type:"signup",email,options:{emailRedirectTo:correioRedirect()}});
+    if(error)return aviso(error.status===429?"Aguarde antes de reenviar.":"Não foi possível reenviar agora.");
+    aviso("Se houver cadastro pendente, verifique sua caixa de entrada e spam.");
+  }catch{aviso("Verifique sua conexão e tente novamente.");}
 }
 async function cadastrar(){
-  const nome=campo("lg-nome").trim(),email=campo("lg-email").trim(),senha=campo("lg-senha");
+  const nome=campo("lg-nome"),email=correioEmail(),senha=campo("lg-senha");
   if(!nome||!email||senha.length<6)return aviso("Preencha nome, e-mail e uma senha de 6 ou mais.");
   if(correioCadastroOcupado)return;
-  if(!correioSiteKey)return aviso("Cadastro seguro do Correio ainda não está ativado.");
-  iniciarCorreioCaptcha();
-  if(!correioCaptchaToken)return aviso("Conclua a verificação de segurança antes de criar a conta.");
   correioCadastroOcupado=true;
   const btn=document.getElementById("correio-cadastro-btn"); btn.disabled=true;
   aviso("Criando conta...");
   try{
-    const {data,error}=await sb.functions.invoke("correio-signup",{body:{nome,email,senha,captchaToken:correioCaptchaToken}});
-    if(error||!data?.ok)return aviso(data?.message||"Não foi possível criar a conta. Tente novamente mais tarde.");
-    const login=await sb.auth.signInWithPassword({email,password:senha});
-    if(login.error||!login.data.session)return aviso("Cadastro processado. Se a conta já existia ou ficou pendente, não foi alterada. Tente ENTRAR ou contate o administrador.");
-    if(fotoCadastro&&login.data.user){try{localStorage.setItem("correio_foto_"+login.data.user.id,fotoCadastro);}catch{aviso("Conta criada; selecione a foto novamente no perfil.");}}
+    const {data,error}=await sb.auth.signUp({email,password:senha,options:{data:{nome},emailRedirectTo:correioRedirect()}});
+    if(error){
+      if(error.status===429)return aviso("Muitas tentativas. Aguarde antes de tentar novamente.");
+      if(error.code==="user_already_exists")return aviso("Tente entrar ou confirmar o cadastro existente.");
+      return aviso("Não foi possível criar a conta. Confira os dados e tente novamente.");
+    }
+    if(!data?.session){guardarFotoPendente(email);document.getElementById("correio-reenviar").style.display="block";
+      return aviso("Verifique seu e-mail e spam para confirmar. Depois, entre no Correio.");}
+    guardarFotoPendente(email);aplicarFotoPendente(data.user);
     await iniciarSessao();
-  }catch{return aviso("Não foi possível concluir. Verifique sua conexão e tente novamente.");}
-  finally{correioCadastroOcupado=false;btn.disabled=false;correioCaptchaToken="";if(correioCaptcha!==null&&window.turnstile)window.turnstile.reset(correioCaptcha);}
+  }catch{aviso("Não foi possível conectar. Verifique sua internet e tente novamente.");}
+  finally{correioCadastroOcupado=false;btn.disabled=false;}
 }
 let canal=null;
 async function iniciarSessao(){
   if(recuperando) return telaNovaSenha();
   const {data:{session}}=await sb.auth.getSession(); if(!session) return aviso("Entre ou crie sua conta.");
-  const u=session.user; minhaFoto=localStorage.getItem("correio_foto_"+u.id)||""; let {data:eu,error}=await sb.from("correio_membros").select("*").eq("user_id",u.id).maybeSingle();
+  const u=session.user; aplicarFotoPendente(u); minhaFoto=localStorage.getItem("correio_foto_"+u.id)||""; let {data:eu,error}=await sb.from("correio_membros").select("*").eq("user_id",u.id).maybeSingle();
   if(error) return aviso("Erro de conexão. Abra de novo.");
   if(!eu){ const nome=(u.user_metadata?.nome||campo("lg-nome")||u.email.split("@")[0]).slice(0,40); const r=await sb.from("correio_membros").insert({user_id:u.id,nome}); if(r.error) return aviso("Erro ao pedir entrada: "+r.error.message); eu={nome,aprovado:false}; }
   if(!eu.aprovado) return aviso(`${eu.nome}, seu pedido foi enviado. Aguarde a aprovação e abra o app de novo.`);
