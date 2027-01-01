@@ -256,6 +256,175 @@ html[data-theme="dark"] .balao.minha{background:#3988c9;color:#fff}
 html[data-theme="dark"] .balao.minha .balao-time{color:#fff;opacity:.85}
 html[data-theme="dark"] .balao.minha .audio-msg i,html[data-theme="dark"] .balao.minha .audio-msg span{color:#fff}
 html[data-theme="dark"] .membro.ativo .membro-ring{background:linear-gradient(135deg,#70b9ee,#3988c9);box-shadow:0 0 14px rgba(57,136,201,.35)}
+
+/* =========================================================
+   CORREIO — FACEBOOK / MESSENGER UI
+   Camada visual CSS: não altera IDs, eventos ou lógica do app.
+   ========================================================= */
+:root{
+  --fb-blue:#0866ff;--fb-blue-hover:#1877f2;--fb-blue-soft:rgba(8,102,255,.14);
+  --fb-radius:16px;--fb-shadow:0 8px 24px rgba(0,0,0,.16);
+  --ff-head:system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ff-body:system-ui,-apple-system,"Segoe UI",sans-serif;
+  --trans:background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+html[data-theme="dark"]{
+  --bg:#0b141f;--surface:#172635;--surface2:#203345;
+  --text:#f0f2f5;--muted:#a8b3c2;--accent:#4599ff;--accent2:#0866ff;
+  --glass:#1b2b3a;--glassh:#263b4e;--border:rgba(210,225,240,.12);
+  --warm:#4599ff;--love:#ff6685;--blur:blur(18px);
+}
+html[data-theme="light"]{
+  --bg:#f0f2f5;--surface:#fff;--surface2:#f0f2f5;
+  --text:#1c1e21;--muted:#65676b;--accent:#0866ff;--accent2:#0866ff;
+  --glass:#fff;--glassh:#e4e6eb;--border:#e4e6eb;
+  --warm:#0866ff;--love:#f02849;--blur:blur(16px);
+}
+html,body{background:var(--bg);color:var(--text);font-family:var(--ff-body)}
+#bg-canvas{opacity:0!important}
+#topo{
+  height:58px;padding:0 16px;background:var(--surface)!important;
+  border-bottom:1px solid var(--border);backdrop-filter:blur(16px);
+  box-shadow:0 1px 2px rgba(0,0,0,.05)
+}
+.logo{
+  font-family:var(--ff-body);font-size:1.42rem;font-weight:800;
+  letter-spacing:-1.1px;text-transform:none;
+  background:none;-webkit-text-fill-color:var(--fb-blue);color:var(--fb-blue)
+}
+.logo-tag{
+  font:700 .56rem var(--ff-body);letter-spacing:.35px;text-transform:uppercase;
+  color:var(--fb-blue);background:var(--fb-blue-soft);border:0;border-radius:6px;
+  padding:4px 7px;-webkit-text-fill-color:var(--fb-blue)
+}
+#familia-bar{
+  height:82px;gap:14px;padding:0 14px;background:var(--surface)!important;
+  border-bottom:1px solid var(--border);backdrop-filter:blur(16px)
+}
+.membro{gap:4px}
+.membro-ring{width:50px;height:50px;padding:2px;background:transparent}
+.membro.ativo .membro-ring{background:linear-gradient(135deg,#42b5ff,#0866ff);box-shadow:0 0 0 2px var(--surface)}
+.membro-foto{border:2px solid var(--surface);background:var(--surface2);color:var(--muted)}
+.membro-nome{font:600 .68rem var(--ff-body);letter-spacing:0;color:var(--muted)}
+.membro.ativo .membro-nome{color:var(--fb-blue)}
+.tela{padding-top:140px}
+#mensagens{gap:12px;padding:16px 14px 12px;scrollbar-width:thin}
+.balao-wrap{gap:4px}
+.balao-autor{font:600 .72rem var(--ff-body);letter-spacing:0;text-transform:none;color:var(--muted);padding:0 10px}
+.balao-autor img{width:22px;height:22px;border:0}
+.balao{
+  max-width:min(82%,520px);padding:10px 14px;border-radius:19px;
+  font:400 .94rem/1.42 var(--ff-body);box-shadow:none;animation:msgIn .18s ease-out both
+}
+.balao.deles{
+  background:#263746!important;color:#f0f2f5!important;
+  border:0;border-bottom-left-radius:6px;backdrop-filter:none
+}
+html[data-theme="light"] .balao.deles{background:#e4e6eb!important;color:#1c1e21!important}
+.balao.minha{
+  background:#0866ff!important;color:#fff!important;font-weight:400;
+  border:0;border-bottom-right-radius:6px
+}
+.balao-time{font:400 .66rem var(--ff-body);opacity:.65}
+.balao.minha .balao-time{color:#fff!important}
+.audio-msg{background:rgba(8,102,255,.12);border:1px solid rgba(8,102,255,.2);border-radius:18px}
+.audio-msg i{color:var(--fb-blue)}
+#controles{
+  bottom:var(--nav);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));
+  background:var(--surface)!important;border-top:1px solid var(--border);
+  backdrop-filter:blur(18px);gap:8px
+}
+.ctrl-btn{
+  width:40px;height:40px;background:transparent;border:0;color:var(--fb-blue);
+  font-size:1.05rem
+}
+.ctrl-btn:active{background:var(--fb-blue-soft);transform:scale(.94)}
+#msgInput{
+  min-height:42px;padding:11px 17px;background:var(--surface2);
+  border:1px solid transparent;border-radius:24px;color:var(--text);
+  font:400 .94rem var(--ff-body);box-shadow:none
+}
+#msgInput:focus{border-color:var(--fb-blue);box-shadow:0 0 0 2px var(--fb-blue-soft)}
+.ctrl-send{
+  width:42px;height:42px;background:var(--fb-blue);color:#fff;
+  box-shadow:none;font-size:1rem
+}
+.ctrl-send:active{background:#0757d5;transform:scale(.94)}
+#barra-nav{
+  background:var(--surface)!important;border-top:1px solid var(--border);
+  box-shadow:0 -3px 14px rgba(0,0,0,.06);padding-left:4px;padding-right:4px
+}
+.nav-btn{
+  color:var(--muted);font:600 .66rem var(--ff-body);gap:4px;
+  min-height:48px;transition:var(--trans)
+}
+.nav-btn svg{width:22px;height:22px;stroke-width:2}
+.nav-btn.ativo{color:var(--fb-blue)}
+.nav-btn.ativo svg{stroke-width:2.5}
+.nav-btn:active{transform:scale(.94)}
+#tela-galeria,#tela-jogos,#tela-perfil{background:var(--bg)}
+.galeria-header{padding:14px 16px 12px}
+.galeria-title,.sec-header{font:750 1.15rem var(--ff-body);letter-spacing:-.35px;color:var(--text)}
+.btn-postar,.modal-ok{
+  background:var(--fb-blue);color:#fff;border:0;border-radius:10px;
+  font:700 .86rem var(--ff-body);letter-spacing:0;box-shadow:none
+}
+.btn-postar:active,.modal-ok:active{background:#0757d5;transform:scale(.97)}
+#grid-midia{gap:3px;padding:0 3px 12px}
+.midia-card{border-radius:3px;background:var(--surface2)}
+.midia-overlay{background:linear-gradient(to top,rgba(0,0,0,.62),transparent 65%)}
+.jogos-grid{gap:12px;padding:0 14px 16px}
+.jogo-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.jogo-thumb{background:var(--surface2)}
+.jogo-nome{font:700 .92rem var(--ff-body);letter-spacing:0}
+.jogo-tag{color:var(--fb-blue);letter-spacing:.3px}
+.perfil-hero{background:var(--surface);padding:24px 20px 20px;border-bottom:1px solid var(--border)}
+.perfil-av{border:3px solid var(--fb-blue);box-shadow:0 0 0 4px var(--fb-blue-soft)}
+.perfil-av-edit{background:var(--fb-blue);color:#fff}
+.perfil-nome{font:750 1.35rem var(--ff-body);letter-spacing:-.4px}
+.stat-n{color:var(--fb-blue);font:750 1.2rem var(--ff-body)}
+.stat-l{font:600 .65rem var(--ff-body);letter-spacing:.2px}
+.prow{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:15px}
+.prow i:first-child{color:var(--fb-blue)}
+.prow:active{background:var(--surface2)}
+.fcard{background:var(--surface)!important;border:0!important;border-bottom:1px solid var(--border)!important;box-shadow:none!important}
+.fhead{padding:14px 16px;color:var(--text);font:650 .88rem var(--ff-body)}
+.fav{background:var(--fb-blue);color:#fff;font:700 1rem var(--ff-body)}
+.fnome small{color:var(--muted)}
+.fhead a{background:var(--fb-blue-soft);border:0;color:var(--fb-blue);border-radius:8px}
+.fbarra{border-top:1px solid var(--border)}
+.fbarra button{color:var(--muted);font:650 .82rem var(--ff-body);padding:12px 2px}
+.fbarra button.ativo{color:var(--fb-blue)}
+.chip{background:var(--surface2);border:1px solid var(--border);color:var(--text);font:650 .76rem var(--ff-body)}
+.chip.ativo{background:var(--fb-blue);border-color:var(--fb-blue);color:#fff}
+#feed-chips{border-bottom:1px solid var(--border)}
+#feed-chips .chip{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+#feed-chips .chip::before{background:var(--fb-blue);color:#fff}
+#feed-chips .chip.ativo{border:2px solid var(--fb-blue)}
+.app-item{background:var(--surface);border:1px solid var(--border);border-radius:14px;font:650 .72rem var(--ff-body)}
+.app-ic{background:var(--fb-blue);color:#fff;font:750 1.1rem var(--ff-body)}
+.modal-bg{background:rgba(0,0,0,.56);backdrop-filter:blur(8px)}
+.modal-sheet{background:var(--surface);border:1px solid var(--border);border-radius:22px 22px 0 0;box-shadow:var(--fb-shadow)}
+.modal-title{font:750 1.12rem var(--ff-body);letter-spacing:-.25px}
+.modal-input{background:var(--surface2);border:1px solid var(--border);border-radius:10px;font:400 .94rem var(--ff-body)}
+.modal-input:focus{border-color:var(--fb-blue)}
+.modal-cancel{border:1px solid var(--border);border-radius:10px;font:650 .88rem var(--ff-body)}
+#login{background:var(--bg)!important}
+#login .modal-title{color:var(--fb-blue);font-size:1.65rem;text-align:center;margin-bottom:22px}
+#login .modal-cancel{color:var(--text);border-color:var(--border)}
+#login #lg-aviso{color:var(--muted)!important}
+.toast-item{background:var(--surface);border:1px solid var(--fb-blue);color:var(--text);box-shadow:var(--fb-shadow)}
+#progresso{background:var(--fb-blue);box-shadow:0 0 8px var(--fb-blue)}
+@media(min-width:700px){
+  #mensagens{max-width:900px;width:100%;margin:0 auto}
+  #controles{padding-left:max(14px,calc((100% - 900px)/2));padding-right:max(14px,calc((100% - 900px)/2))}
+  #grid-midia{grid-template-columns:repeat(4,1fr);gap:6px;padding:8px}
+  .jogos-grid{grid-template-columns:repeat(3,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>
